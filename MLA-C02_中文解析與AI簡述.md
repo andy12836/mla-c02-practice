@@ -1,15 +1,15 @@
-# AWS Certified Machine Learning Engineer Associate (MLA-C02) 模擬考題中文解析與 AI 簡述
+# AWS Certified Machine Learning Engineer Associate (MLA-C02) — Hands-On 全真模擬考 中文解析與 AI 簡述
 
-> 本文件收錄 MLA-C02 全真模擬考 65 題之完整繁體中文翻譯、正確答案、官方解析翻譯，以及每題專屬的 **AI 簡述（題目重點與各選項用途）**。
+> 本文件收錄 **Hands-On 全真模擬考 (65 題)** 之完整繁體中文翻譯、正確答案、官方解析翻譯，以及每題專屬的 **AI 簡述（題目重點與各選項用途）**。
 
 ## 領域分布總覽
 
 | 領域 (Content Domain) | 題數 |
 | --- | ---: |
-| Domain 1: Data Preparation for ML and AI（資料準備） | 18 |
-| Domain 2: ML Model and Foundation Model (FM) Development（模型與基礎模型開發） | 16 |
-| Domain 3: Deployment and Orchestration of ML and AI Workflows（部署與工作流程編排） | 16 |
-| Domain 4: Operating, Monitoring, and Securing ML and AI Solutions（維運、監控與安全） | 15 |
+| Domain 1: Data Preparation for ML and AI | 18 |
+| Domain 2: ML Model and Foundation Model (FM) Development | 16 |
+| Domain 3: Deployment and Orchestration of ML and AI Workflows | 16 |
+| Domain 4: Operating, Monitoring, and Securing ML and AI Solutions | 15 |
 | **總計** | **65** |
 
 ---

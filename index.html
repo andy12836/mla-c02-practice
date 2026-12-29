@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MLA-C02 模擬測驗與中文解析 — AWS Certified Machine Learning Engineer Associate</title>
+  <title>MLA-C02 模擬測驗與中文解析 (260 題) — AWS Certified Machine Learning Engineer Associate</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -12,20 +12,32 @@
       <button id="btn-sidebar-toggle" class="icon-btn" title="題號導覽" aria-label="切換題號導覽">☰</button>
       <div class="brand">
         <span class="brand-badge">AWS MLA-C02</span>
-        <h1>Machine Learning Engineer Associate 互動題庫</h1>
+        <select id="exam-selector" class="exam-select" aria-label="選擇試卷">
+          <option value="exam0">Hands-On 全真模擬考 (65 題)</option>
+          <option value="exam1">Practice Exam 1 (65 題)</option>
+          <option value="exam2">Practice Exam 2 (65 題)</option>
+          <option value="exam3">Practice Exam 3 (65 題)</option>
+        </select>
       </div>
     </div>
 
     <div class="topbar-center">
       <div class="segmented" role="group" aria-label="測驗模式">
         <button id="mode-practice" class="seg-btn active" data-mode="practice">練習模式</button>
-        <button id="mode-exam" class="seg-btn" data-mode="exam">模擬考模式</button>
+        <button id="mode-exam" class="seg-btn" data-mode="exam">模擬考</button>
       </div>
 
       <div class="segmented" role="group" aria-label="顯示語言">
         <button class="seg-btn lang-btn active" data-lang="both">雙語</button>
         <button class="seg-btn lang-btn" data-lang="en">EN</button>
         <button class="seg-btn lang-btn" data-lang="zh">中文</button>
+      </div>
+
+      <div class="font-control" role="group" aria-label="調整字體大小">
+        <button id="btn-font-dec" class="font-btn" title="縮小字體 (快捷鍵 -)">A-</button>
+        <input type="range" id="font-slider" class="font-slider" min="85" max="170" step="5" value="115" aria-label="字體大小滑桿" />
+        <button id="btn-font-inc" class="font-btn" title="放大字體 (快捷鍵 +)">A+</button>
+        <button id="btn-font-reset" class="font-pct" title="點擊重設為預設大小 (115%)">115%</button>
       </div>
     </div>
 
@@ -34,8 +46,8 @@
         <span class="timer-icon">⏱</span>
         <span id="timer-display">130:00</span>
       </div>
-      <a href="study_guide_zh.html" target="_blank" class="btn btn-outline btn-sm" title="開啟完整中文解析與 AI 簡述講義">📖 完整解析講義</a>
-      <button id="btn-theme" class="icon-btn" title="切換深色/淺色模式" aria-label="切換深色/淺色模式">🌙</button>
+      <a id="link-study-guide" href="study_guide_zh.html" target="_blank" class="btn btn-outline btn-sm" title="開啟完整中文解析與 AI 簡述講義">📖 完整解析講義</a>
+      <button id="btn-theme" class="btn btn-outline btn-sm theme-btn" title="切換深色/淺色模式" aria-label="切換深色/淺色模式">🌙 深色</button>
     </div>
   </header>
 
@@ -43,6 +55,7 @@
     <!-- Left Sidebar: Filters & Question Grid -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-section">
+        <div id="current-exam-title" class="exam-label">Hands-On 全真模擬考</div>
         <div class="stats-mini">
           <div class="stat-pill">
             <span class="stat-label">已作答</span>
@@ -65,11 +78,11 @@
       <div class="sidebar-section">
         <input type="search" id="search-input" class="input" placeholder="搜尋關鍵字 (中/英)..." />
         <select id="domain-filter" class="select">
-          <option value="all">所有領域 (65 題)</option>
-          <option value="Domain 1">Domain 1: 資料準備 (18)</option>
-          <option value="Domain 2">Domain 2: 模型與 FM 開發 (16)</option>
-          <option value="Domain 3">Domain 3: 部署與編排 (16)</option>
-          <option value="Domain 4">Domain 4: 維運、監控與安全 (15)</option>
+          <option value="all">所有領域</option>
+          <option value="Domain 1">Domain 1: 資料準備</option>
+          <option value="Domain 2">Domain 2: 模型與 FM 開發</option>
+          <option value="Domain 3">Domain 3: 部署與編排</option>
+          <option value="Domain 4">Domain 4: 維運、監控與安全</option>
         </select>
         <select id="status-filter" class="select">
           <option value="all">全部狀態</option>
@@ -96,7 +109,7 @@
       <div class="sidebar-footer">
         <button id="btn-submit-exam" class="btn btn-primary btn-block hidden">📝 交卷並查看成績報告</button>
         <button id="btn-show-report" class="btn btn-secondary btn-block hidden">📊 查看成績報告</button>
-        <button id="btn-reset" class="btn btn-danger-outline btn-block btn-sm">重設作答紀錄</button>
+        <button id="btn-reset" class="btn btn-danger-outline btn-block btn-sm">重設本卷作答紀錄</button>
       </div>
     </aside>
 

@@ -1,71 +1,151 @@
 (() => {
-  const STORAGE_KEY = "mla_c02_quiz_state_v1";
-  const EXAM_DURATION_SEC = 130 * 60; // 130 minutes
+  const STATE_KEY = "mla_c02_multi_quiz_state_v2";
+  const PREFS_KEY = "mla_c02_ui_prefs_v1";
+  const EXAM_DURATION_SEC = 130 * 60;
+  const DEFAULT_FONT_PCT = 115;
+  const MIN_FONT_PCT = 85;
+  const MAX_FONT_PCT = 170;
 
-  const questions = window.MLA_QUESTIONS || [];
+  const exams = window.MLA_EXAMS || [
+    {
+      id: "exam0",
+      title: "Hands-On 全真模擬考 (65 題)",
+      shortTitle: "Hands-On 全真模擬考",
+      questions: window.MLA_QUESTIONS || [],
+    },
+  ];
+
+  function createExamProgress() {
+    return {
+      currentId: 1,
+      answers: {},
+      checked: {},
+      flagged: {},
+      examSubmitted: false,
+      timerSec: EXAM_DURATION_SEC,
+      timerPaused: true,
+      showReport: false,
+    };
+  }
+
+  const prefs = {
+    theme: window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+    fontPct: DEFAULT_FONT_PCT,
+    lang: "both",
+  };
 
   const state = {
-    mode: "practice", // "practice" | "exam"
-    lang: "both", // "both" | "en" | "zh"
-    theme: "light",
-    currentId: 1,
-    answers: {}, // { [id]: ["A", ...] }
-    checked: {}, // { [id]: true } (in practice mode, or all true after exam submit)
-    flagged: {}, // { [id]: true }
-    examSubmitted: false,
-    timerSec: EXAM_DURATION_SEC,
-    timerPaused: true,
+    activeExamId: exams[0]?.id || "exam0",
+    mode: "practice",
     filters: {
       domain: "all",
       status: "all",
       search: "",
     },
-    showReport: false,
+    progressByExam: {},
   };
 
   let timerInterval = null;
-
-  // DOM helpers
   const $ = (id) => document.getElementById(id);
 
-  function loadState() {
+  function getExam() {
+    return exams.find((e) => e.id === state.activeExamId) || exams[0];
+  }
+
+  function getProgress(examId = state.activeExamId) {
+    if (!state.progressByExam[examId]) {
+      state.progressByExam[examId] = createExamProgress();
+    }
+    return state.progressByExam[examId];
+  }
+
+  function applyPrefs() {
+    document.documentElement.setAttribute("data-theme", prefs.theme);
+    const scale = (prefs.fontPct / 100).toFixed(2);
+    document.documentElement.style.setProperty("--font-scale", scale);
+    $("font-slider").value = prefs.fontPct;
+    $("btn-font-reset").textContent = `${prefs.fontPct}%`;
+    $("btn-theme").textContent = prefs.theme === "dark" ? "☀️ 淺色" : "🌙 深色";
+  }
+
+  function loadAll() {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      if (saved && typeof saved === "object") {
-        Object.assign(state, saved, {
-          filters: { ...state.filters, ...(saved.filters || {}) },
-        });
+      const savedPrefs = JSON.parse(localStorage.getItem(PREFS_KEY) || "null");
+      if (savedPrefs && typeof savedPrefs === "object") {
+        if (savedPrefs.theme === "dark" || savedPrefs.theme === "light") prefs.theme = savedPrefs.theme;
+        if (typeof savedPrefs.fontPct === "number") {
+          prefs.fontPct = Math.min(MAX_FONT_PCT, Math.max(MIN_FONT_PCT, savedPrefs.fontPct));
+        }
+        if (["both", "en", "zh"].includes(savedPrefs.lang)) prefs.lang = savedPrefs.lang;
       }
     } catch (_) {}
-    document.documentElement.setAttribute("data-theme", state.theme);
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STATE_KEY) || "null");
+      if (saved && typeof saved === "object") {
+        if (saved.activeExamId && exams.some((e) => e.id === saved.activeExamId)) {
+          state.activeExamId = saved.activeExamId;
+        }
+        if (saved.mode === "practice" || saved.mode === "exam") state.mode = saved.mode;
+        if (saved.filters) Object.assign(state.filters, saved.filters);
+        if (saved.progressByExam) state.progressByExam = saved.progressByExam;
+      }
+    } catch (_) {}
+
+    // Migrate v1 progress into exam0 if exam0 has no progress yet
+    try {
+      const old = JSON.parse(localStorage.getItem("mla_c02_quiz_state_v1") || "null");
+      if (old && !state.progressByExam.exam0) {
+        state.progressByExam.exam0 = {
+          currentId: old.currentId || 1,
+          answers: old.answers || {},
+          checked: old.checked || {},
+          flagged: old.flagged || {},
+          examSubmitted: !!old.examSubmitted,
+          timerSec: typeof old.timerSec === "number" ? old.timerSec : EXAM_DURATION_SEC,
+          timerPaused: true,
+          showReport: false,
+        };
+      }
+    } catch (_) {}
+
+    applyPrefs();
   }
 
   function saveState() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
     } catch (_) {}
+  }
+
+  function setFontPct(nextPct) {
+    prefs.fontPct = Math.min(MAX_FONT_PCT, Math.max(MIN_FONT_PCT, Math.round(nextPct / 5) * 5));
+    applyPrefs();
+    saveState();
   }
 
   function isCorrectAnswer(q, selected) {
     if (!selected || selected.length === 0) return false;
-    const a = [...selected].sort().join(",");
-    const b = [...q.correct_answers].sort().join(",");
-    return a === b;
+    return [...selected].sort().join(",") === [...q.correct_answers].sort().join(",");
   }
 
   function getFilteredQuestions() {
+    const exam = getExam();
+    const prog = getProgress();
     const kw = state.filters.search.trim().toLowerCase();
-    return questions.filter((q) => {
+
+    return exam.questions.filter((q) => {
       if (state.filters.domain !== "all" && !q.domain.startsWith(state.filters.domain)) {
         return false;
       }
-      const sel = state.answers[q.id] || [];
-      const isChecked = state.mode === "practice" ? !!state.checked[q.id] : state.examSubmitted;
+      const sel = prog.answers[q.id] || [];
+      const isChecked = state.mode === "practice" ? !!prog.checked[q.id] : prog.examSubmitted;
       const isRight = isChecked && isCorrectAnswer(q, sel);
       const isWrong = isChecked && sel.length > 0 && !isRight;
 
       if (state.filters.status === "unanswered" && sel.length > 0) return false;
-      if (state.filters.status === "flagged" && !state.flagged[q.id]) return false;
+      if (state.filters.status === "flagged" && !prog.flagged[q.id]) return false;
       if (state.filters.status === "wrong" && !isWrong) return false;
       if (state.filters.status === "correct" && !isRight) return false;
 
@@ -93,21 +173,6 @@
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   }
 
-  function startTimer() {
-    stopTimer();
-    if (state.mode !== "exam" || state.examSubmitted || state.timerPaused) return;
-    timerInterval = setInterval(() => {
-      if (state.timerSec > 0) {
-        state.timerSec -= 1;
-        $("timer-display").textContent = formatTime(state.timerSec);
-        if (state.timerSec % 10 === 0) saveState();
-      } else {
-        stopTimer();
-        submitExam();
-      }
-    }, 1000);
-  }
-
   function stopTimer() {
     if (timerInterval) {
       clearInterval(timerInterval);
@@ -115,38 +180,76 @@
     }
   }
 
+  function startTimer() {
+    stopTimer();
+    const prog = getProgress();
+    if (state.mode !== "exam" || prog.examSubmitted || prog.timerPaused) return;
+    timerInterval = setInterval(() => {
+      const curProg = getProgress();
+      if (curProg.timerSec > 0) {
+        curProg.timerSec -= 1;
+        $("timer-display").textContent = formatTime(curProg.timerSec);
+        if (curProg.timerSec % 10 === 0) saveState();
+      } else {
+        stopTimer();
+        submitExam();
+      }
+    }, 1000);
+  }
+
+  function populateExamSelector() {
+    const sel = $("exam-selector");
+    sel.innerHTML = "";
+    exams.forEach((ex) => {
+      const opt = document.createElement("option");
+      opt.value = ex.id;
+      opt.textContent = ex.title;
+      sel.appendChild(opt);
+    });
+    sel.value = state.activeExamId;
+  }
+
   function renderTopbar() {
+    const exam = getExam();
+    const prog = getProgress();
+
+    $("exam-selector").value = exam.id;
+    $("current-exam-title").textContent = exam.shortTitle || exam.title;
+    $("link-study-guide").href = `study_guide_zh.html?exam=${encodeURIComponent(exam.id)}`;
+
     $("mode-practice").classList.toggle("active", state.mode === "practice");
     $("mode-exam").classList.toggle("active", state.mode === "exam");
 
     document.querySelectorAll(".lang-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.lang === state.lang);
+      btn.classList.toggle("active", btn.dataset.lang === prefs.lang);
     });
 
     const timerEl = $("exam-timer");
     if (state.mode === "exam") {
       timerEl.classList.remove("hidden");
-      timerEl.classList.toggle("paused", state.timerPaused);
-      $("timer-display").textContent = formatTime(state.timerSec);
+      timerEl.classList.toggle("paused", prog.timerPaused);
+      $("timer-display").textContent = formatTime(prog.timerSec);
     } else {
       timerEl.classList.add("hidden");
     }
 
-    $("btn-theme").textContent = state.theme === "dark" ? "☀️" : "🌙";
-
-    $("btn-submit-exam").classList.toggle("hidden", !(state.mode === "exam" && !state.examSubmitted));
-    $("btn-show-report").classList.toggle("hidden", !(state.mode === "exam" && state.examSubmitted));
+    $("btn-submit-exam").classList.toggle("hidden", !(state.mode === "exam" && !prog.examSubmitted));
+    $("btn-show-report").classList.toggle("hidden", !(state.mode === "exam" && prog.examSubmitted));
   }
 
   function renderStatsAndGrid() {
+    const exam = getExam();
+    const prog = getProgress();
+    const questions = exam.questions;
+
     let answeredCount = 0;
     let correctCount = 0;
     let wrongCount = 0;
 
     questions.forEach((q) => {
-      const sel = state.answers[q.id] || [];
+      const sel = prog.answers[q.id] || [];
       if (sel.length > 0) answeredCount++;
-      const showEval = state.mode === "practice" ? !!state.checked[q.id] : state.examSubmitted;
+      const showEval = state.mode === "practice" ? !!prog.checked[q.id] : prog.examSubmitted;
       if (showEval && sel.length > 0) {
         if (isCorrectAnswer(q, sel)) correctCount++;
         else wrongCount++;
@@ -154,8 +257,8 @@
     });
 
     $("stat-answered").textContent = `${answeredCount} / ${questions.length}`;
-    $("stat-correct").textContent = state.mode === "exam" && !state.examSubmitted ? "—" : correctCount;
-    $("stat-wrong").textContent = state.mode === "exam" && !state.examSubmitted ? "—" : wrongCount;
+    $("stat-correct").textContent = state.mode === "exam" && !prog.examSubmitted ? "—" : correctCount;
+    $("stat-wrong").textContent = state.mode === "exam" && !prog.examSubmitted ? "—" : wrongCount;
     $("progress-bar-fill").style.width = `${(answeredCount / Math.max(1, questions.length)) * 100}%`;
 
     const filtered = getFilteredQuestions();
@@ -168,22 +271,22 @@
       const btn = document.createElement("button");
       btn.className = "q-pill";
       btn.textContent = q.id;
-      const sel = state.answers[q.id] || [];
-      const showEval = state.mode === "practice" ? !!state.checked[q.id] : state.examSubmitted;
+      const sel = prog.answers[q.id] || [];
+      const showEval = state.mode === "practice" ? !!prog.checked[q.id] : prog.examSubmitted;
 
       if (showEval) {
         if (sel.length > 0 && isCorrectAnswer(q, sel)) btn.classList.add("correct");
-        else if (sel.length > 0 || state.examSubmitted) btn.classList.add("wrong");
+        else if (sel.length > 0 || prog.examSubmitted) btn.classList.add("wrong");
       } else if (sel.length > 0) {
         btn.classList.add("answered");
       }
 
-      if (q.id === state.currentId && !state.showReport) btn.classList.add("current");
-      if (state.flagged[q.id]) btn.classList.add("flagged");
+      if (q.id === prog.currentId && !prog.showReport) btn.classList.add("current");
+      if (prog.flagged[q.id]) btn.classList.add("flagged");
 
       btn.addEventListener("click", () => {
-        state.showReport = false;
-        state.currentId = q.id;
+        prog.showReport = false;
+        prog.currentId = q.id;
         saveState();
         renderAll();
         $("sidebar").classList.remove("open");
@@ -193,7 +296,11 @@
   }
 
   function renderQuestion() {
-    if (state.showReport) {
+    const exam = getExam();
+    const prog = getProgress();
+    const questions = exam.questions;
+
+    if (prog.showReport) {
       $("question-view").classList.add("hidden");
       $("report-view").classList.remove("hidden");
       renderReport();
@@ -214,40 +321,40 @@
     $("empty-state").classList.add("hidden");
     $("question-card").classList.remove("hidden");
 
-    let q = filtered.find((item) => item.id === state.currentId);
+    let q = filtered.find((item) => item.id === prog.currentId);
     if (!q) {
       q = filtered[0];
-      state.currentId = q.id;
+      prog.currentId = q.id;
     }
 
     const idxInFiltered = filtered.findIndex((item) => item.id === q.id);
-    const selected = state.answers[q.id] || [];
-    const isRevealed = state.mode === "practice" ? !!state.checked[q.id] : state.examSubmitted;
+    const selected = prog.answers[q.id] || [];
+    const isRevealed = state.mode === "practice" ? !!prog.checked[q.id] : prog.examSubmitted;
     const isMulti = q.select_count > 1;
 
-    $("q-number").textContent = `Question ${q.id} / ${questions.length}`;
+    $("q-number").textContent = `${exam.shortTitle || exam.id} · Q${q.id} / ${questions.length}`;
     $("q-domain").textContent = q.domain;
     const typeEl = $("q-type");
     typeEl.textContent = isMulti ? `複選題 (選 ${q.select_count} 項)` : "單選題";
     typeEl.classList.toggle("multi", isMulti);
 
     const flagBtn = $("btn-flag");
-    const isFlagged = !!state.flagged[q.id];
+    const isFlagged = !!prog.flagged[q.id];
     flagBtn.textContent = isFlagged ? "★ 已標記" : "☆ 標記";
     flagBtn.classList.toggle("flagged", isFlagged);
 
     // Stem
     const stemEl = $("q-stem");
     stemEl.innerHTML = "";
-    if (state.lang === "en" || state.lang === "both") {
+    if (prefs.lang === "en" || prefs.lang === "both") {
       const divEn = document.createElement("div");
       divEn.className = "stem-en";
       divEn.textContent = q.question;
       stemEl.appendChild(divEn);
     }
-    if (state.lang === "zh" || state.lang === "both") {
+    if (prefs.lang === "zh" || prefs.lang === "both") {
       const divZh = document.createElement("div");
-      divZh.className = state.lang === "zh" ? "stem-zh solo" : "stem-zh";
+      divZh.className = prefs.lang === "zh" ? "stem-zh solo" : "stem-zh";
       divZh.textContent = q.question_zh || "";
       stemEl.appendChild(divZh);
     }
@@ -277,15 +384,15 @@
       const body = document.createElement("div");
       body.className = "option-body";
 
-      if (state.lang === "en" || state.lang === "both") {
+      if (prefs.lang === "en" || prefs.lang === "both") {
         const en = document.createElement("div");
         en.className = "opt-en";
         en.textContent = opt.text;
         body.appendChild(en);
       }
-      if (state.lang === "zh" || state.lang === "both") {
+      if (prefs.lang === "zh" || prefs.lang === "both") {
         const zh = document.createElement("div");
-        zh.className = state.lang === "zh" ? "opt-zh solo" : "opt-zh";
+        zh.className = prefs.lang === "zh" ? "opt-zh solo" : "opt-zh";
         zh.textContent = opt.text_zh || "";
         body.appendChild(zh);
       }
@@ -312,12 +419,12 @@
       if (isRevealed && (opt.feedback || opt.feedback_zh)) {
         const fb = document.createElement("div");
         fb.className = "option-feedback";
-        if (state.lang === "en" || state.lang === "both") {
+        if (prefs.lang === "en" || prefs.lang === "both") {
           const fbEn = document.createElement("div");
           fbEn.textContent = opt.feedback;
           fb.appendChild(fbEn);
         }
-        if (state.lang === "zh" || state.lang === "both") {
+        if (prefs.lang === "zh" || prefs.lang === "both") {
           const fbZh = document.createElement("div");
           fbZh.className = "fb-zh";
           fbZh.textContent = opt.feedback_zh || "";
@@ -327,20 +434,17 @@
       }
 
       li.addEventListener("click", () => {
-        if (state.mode === "exam" && state.examSubmitted) return;
-        if (state.mode === "practice" && state.checked[q.id]) return;
+        if (state.mode === "exam" && prog.examSubmitted) return;
+        if (state.mode === "practice" && prog.checked[q.id]) return;
 
-        let nextSel = [...(state.answers[q.id] || [])];
+        let nextSel = [...(prog.answers[q.id] || [])];
         if (isMulti) {
-          if (nextSel.includes(opt.letter)) {
-            nextSel = nextSel.filter((l) => l !== opt.letter);
-          } else {
-            nextSel.push(opt.letter);
-          }
+          if (nextSel.includes(opt.letter)) nextSel = nextSel.filter((l) => l !== opt.letter);
+          else nextSel.push(opt.letter);
         } else {
           nextSel = [opt.letter];
         }
-        state.answers[q.id] = nextSel;
+        prog.answers[q.id] = nextSel;
         saveState();
         renderAll();
       });
@@ -396,20 +500,19 @@
 
     const expContent = $("exp-content");
     expContent.innerHTML = "";
-    if (state.lang === "en" || state.lang === "both") {
+    if (prefs.lang === "en" || prefs.lang === "both") {
       const eEn = document.createElement("div");
       eEn.className = "exp-en";
       eEn.textContent = q.explanation;
       expContent.appendChild(eEn);
     }
-    if (state.lang === "zh" || state.lang === "both") {
+    if (prefs.lang === "zh" || prefs.lang === "both") {
       const eZh = document.createElement("div");
       eZh.className = "exp-zh";
       eZh.textContent = q.explanation_zh || "";
       expContent.appendChild(eZh);
     }
 
-    // AI Summary
     $("ai-keypoints-text").textContent = q.ai_summary?.key_points || "";
     const aiList = $("ai-options-list");
     aiList.innerHTML = "";
@@ -425,13 +528,17 @@
   }
 
   function renderReport() {
+    const exam = getExam();
+    const prog = getProgress();
+    const questions = exam.questions;
+
     let totalCorrect = 0;
     const domainStats = {};
 
     questions.forEach((q) => {
       if (!domainStats[q.domain]) domainStats[q.domain] = { total: 0, correct: 0 };
       domainStats[q.domain].total++;
-      if (isCorrectAnswer(q, state.answers[q.id])) {
+      if (isCorrectAnswer(q, prog.answers[q.id])) {
         totalCorrect++;
         domainStats[q.domain].correct++;
       }
@@ -458,7 +565,7 @@
 
     $("report-view").innerHTML = `
       <div class="report-header">
-        <span class="badge ${passed ? "badge-domain" : "badge-type"}">${passed ? "🎉 通過模擬門檻 (≥ 72%)" : "💪 尚未達標 (門檻 72%)"}</span>
+        <span class="badge ${passed ? "badge-domain" : "badge-type"}">${exam.title} · ${passed ? "🎉 通過模擬門檻 (≥ 72%)" : "💪 尚未達標 (門檻 72%)"}</span>
         <div class="score-big ${passed ? "pass" : "fail"}">${pct}%</div>
         <p>總答對題數：<strong>${totalCorrect} / ${questions.length}</strong> 題</p>
       </div>
@@ -467,12 +574,12 @@
       <div class="report-actions">
         <button id="btn-review-wrong" class="btn btn-primary">🔍 只檢討錯題</button>
         <button id="btn-review-all" class="btn btn-outline">📋 檢視全部題目與解析</button>
-        <button id="btn-retake-exam" class="btn btn-danger-outline">🔄 重新開始模擬考</button>
+        <button id="btn-retake-exam" class="btn btn-danger-outline">🔄 重新開始本卷模擬考</button>
       </div>
     `;
 
     $("btn-review-wrong").addEventListener("click", () => {
-      state.showReport = false;
+      prog.showReport = false;
       state.filters.domain = "all";
       state.filters.status = "wrong";
       state.filters.search = "";
@@ -484,7 +591,7 @@
     });
 
     $("btn-review-all").addEventListener("click", () => {
-      state.showReport = false;
+      prog.showReport = false;
       state.filters.status = "all";
       $("status-filter").value = "all";
       saveState();
@@ -492,15 +599,9 @@
     });
 
     $("btn-retake-exam").addEventListener("click", () => {
-      if (!confirm("確定要清空所有作答並重新開始 130 分鐘模擬考嗎？")) return;
-      state.answers = {};
-      state.checked = {};
-      state.flagged = {};
-      state.examSubmitted = false;
-      state.timerSec = EXAM_DURATION_SEC;
-      state.timerPaused = false;
-      state.showReport = false;
-      state.currentId = 1;
+      if (!confirm("確定要清空本卷作答並重新開始 130 分鐘模擬考嗎？")) return;
+      state.progressByExam[state.activeExamId] = createExamProgress();
+      state.progressByExam[state.activeExamId].timerPaused = false;
       saveState();
       startTimer();
       renderAll();
@@ -508,9 +609,10 @@
   }
 
   function submitExam() {
-    state.examSubmitted = true;
-    state.timerPaused = true;
-    state.showReport = true;
+    const prog = getProgress();
+    prog.examSubmitted = true;
+    prog.timerPaused = true;
+    prog.showReport = true;
     stopTimer();
     saveState();
     renderAll();
@@ -523,26 +625,36 @@
   }
 
   function navigate(delta) {
+    const prog = getProgress();
     const filtered = getFilteredQuestions();
-    const idx = filtered.findIndex((q) => q.id === state.currentId);
+    const idx = filtered.findIndex((q) => q.id === prog.currentId);
     const nextIdx = idx + delta;
     if (nextIdx >= 0 && nextIdx < filtered.length) {
-      state.currentId = filtered[nextIdx].id;
+      prog.currentId = filtered[nextIdx].id;
       saveState();
       renderAll();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }
 
-  // Event bindings
   function initEvents() {
     $("btn-sidebar-toggle").addEventListener("click", () => {
       $("sidebar").classList.toggle("open");
     });
 
+    $("exam-selector").addEventListener("change", (e) => {
+      stopTimer();
+      state.activeExamId = e.target.value;
+      const prog = getProgress();
+      if (state.mode === "exam" && !prog.examSubmitted && !prog.timerPaused) startTimer();
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
     $("mode-practice").addEventListener("click", () => {
       state.mode = "practice";
-      state.showReport = false;
+      getProgress().showReport = false;
       stopTimer();
       saveState();
       renderAll();
@@ -550,8 +662,9 @@
 
     $("mode-exam").addEventListener("click", () => {
       state.mode = "exam";
-      if (!state.examSubmitted) {
-        state.timerPaused = false;
+      const prog = getProgress();
+      if (!prog.examSubmitted) {
+        prog.timerPaused = false;
         startTimer();
       }
       saveState();
@@ -560,24 +673,31 @@
 
     document.querySelectorAll(".lang-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.lang = btn.dataset.lang;
+        prefs.lang = btn.dataset.lang;
         saveState();
         renderAll();
       });
     });
 
-    $("exam-timer").addEventListener("click", () => {
-      if (state.examSubmitted) return;
-      state.timerPaused = !state.timerPaused;
-      if (state.timerPaused) stopTimer();
-      else startTimer();
+    // Font size controls
+    $("btn-font-dec").addEventListener("click", () => setFontPct(prefs.fontPct - 10));
+    $("btn-font-inc").addEventListener("click", () => setFontPct(prefs.fontPct + 10));
+    $("btn-font-reset").addEventListener("click", () => setFontPct(DEFAULT_FONT_PCT));
+    $("font-slider").addEventListener("input", (e) => setFontPct(Number(e.target.value)));
+
+    // Dark mode toggle
+    $("btn-theme").addEventListener("click", () => {
+      prefs.theme = prefs.theme === "dark" ? "light" : "dark";
+      applyPrefs();
       saveState();
-      renderTopbar();
     });
 
-    $("btn-theme").addEventListener("click", () => {
-      state.theme = state.theme === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", state.theme);
+    $("exam-timer").addEventListener("click", () => {
+      const prog = getProgress();
+      if (prog.examSubmitted) return;
+      prog.timerPaused = !prog.timerPaused;
+      if (prog.timerPaused) stopTimer();
+      else startTimer();
       saveState();
       renderTopbar();
     });
@@ -609,7 +729,8 @@
     });
 
     $("btn-flag").addEventListener("click", () => {
-      state.flagged[state.currentId] = !state.flagged[state.currentId];
+      const prog = getProgress();
+      prog.flagged[prog.currentId] = !prog.flagged[prog.currentId];
       saveState();
       renderAll();
     });
@@ -618,51 +739,50 @@
     $("btn-next").addEventListener("click", () => navigate(1));
 
     $("btn-check").addEventListener("click", () => {
-      if (state.checked[state.currentId]) {
-        delete state.checked[state.currentId];
-        delete state.answers[state.currentId];
+      const prog = getProgress();
+      if (prog.checked[prog.currentId]) {
+        delete prog.checked[prog.currentId];
+        delete prog.answers[prog.currentId];
       } else {
-        const sel = state.answers[state.currentId] || [];
+        const sel = prog.answers[prog.currentId] || [];
         if (sel.length === 0) {
           alert("請先選擇答案，或點擊「顯示解析」直接查看解答。");
           return;
         }
-        state.checked[state.currentId] = true;
+        prog.checked[prog.currentId] = true;
       }
       saveState();
       renderAll();
     });
 
     $("btn-reveal").addEventListener("click", () => {
-      state.checked[state.currentId] = true;
+      const prog = getProgress();
+      prog.checked[prog.currentId] = true;
       saveState();
       renderAll();
     });
 
     $("btn-submit-exam").addEventListener("click", () => {
-      const answered = Object.values(state.answers).filter((a) => a && a.length > 0).length;
+      const exam = getExam();
+      const prog = getProgress();
+      const answered = Object.values(prog.answers).filter((a) => a && a.length > 0).length;
       const msg =
-        answered < questions.length
-          ? `你目前作答了 ${answered} / ${questions.length} 題，還有 ${questions.length - answered} 題未作答。確定要交卷嗎？`
+        answered < exam.questions.length
+          ? `本卷目前作答了 ${answered} / ${exam.questions.length} 題，還有 ${exam.questions.length - answered} 題未作答。確定要交卷嗎？`
           : "確定要交卷並查看成績報告嗎？";
       if (!confirm(msg)) return;
       submitExam();
     });
 
     $("btn-show-report").addEventListener("click", () => {
-      state.showReport = true;
+      getProgress().showReport = true;
       renderAll();
     });
 
     $("btn-reset").addEventListener("click", () => {
-      if (!confirm("確定要重設所有作答紀錄與標記嗎？")) return;
-      state.answers = {};
-      state.checked = {};
-      state.flagged = {};
-      state.examSubmitted = false;
-      state.timerSec = EXAM_DURATION_SEC;
-      state.timerPaused = true;
-      state.showReport = false;
+      const exam = getExam();
+      if (!confirm(`確定要重設「${exam.shortTitle || exam.title}」的所有作答紀錄與標記嗎？`)) return;
+      state.progressByExam[state.activeExamId] = createExamProgress();
       stopTimer();
       saveState();
       renderAll();
@@ -671,15 +791,20 @@
     // Keyboard shortcuts
     document.addEventListener("keydown", (e) => {
       if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+      const prog = getProgress();
       if (e.key === "ArrowLeft") navigate(-1);
       else if (e.key === "ArrowRight") navigate(1);
       else if (e.key === "f" || e.key === "F") {
-        state.flagged[state.currentId] = !state.flagged[state.currentId];
+        prog.flagged[prog.currentId] = !prog.flagged[prog.currentId];
         saveState();
         renderAll();
-      } else if (e.key === "Enter" && state.mode === "practice" && !state.showReport) {
-        if (!state.checked[state.currentId] && (state.answers[state.currentId] || []).length > 0) {
-          state.checked[state.currentId] = true;
+      } else if (e.key === "=" || e.key === "+") {
+        setFontPct(prefs.fontPct + 10);
+      } else if (e.key === "-") {
+        setFontPct(prefs.fontPct - 10);
+      } else if (e.key === "Enter" && state.mode === "practice" && !prog.showReport) {
+        if (!prog.checked[prog.currentId] && (prog.answers[prog.currentId] || []).length > 0) {
+          prog.checked[prog.currentId] = true;
           saveState();
           renderAll();
         }
@@ -688,12 +813,14 @@
   }
 
   // Boot
-  loadState();
+  loadAll();
+  populateExamSelector();
   $("domain-filter").value = state.filters.domain;
   $("status-filter").value = state.filters.status;
   $("search-input").value = state.filters.search;
   initEvents();
-  if (state.mode === "exam" && !state.examSubmitted && !state.timerPaused) {
+  const curProg = getProgress();
+  if (state.mode === "exam" && !curProg.examSubmitted && !curProg.timerPaused) {
     startTimer();
   }
   renderAll();
