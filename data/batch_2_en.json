@@ -1,0 +1,511 @@
+[
+  {
+    "id": 14,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multi-select",
+    "select_count": 2,
+    "question": "A marine logistics operator's ML team is preparing historical maintenance notes in Amazon S3 for a text classification model. The team must lowercase text, remove boilerplate, tokenize or featurize the notes, and apply a small custom rule to preserve vessel codes before training. The team wants to stay within the SageMaker AI data preparation workflow and avoid building AWS Glue or Amazon EMR jobs.\n\nWhich actions will meet these requirements? (Select TWO)",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use Amazon Data Firehose with Lambda transformation to process the historical notes into S3.",
+        "is_correct": false,
+        "feedback": "Amazon Data Firehose is designed for managed delivery of streaming data to destinations such as Amazon S3, with optional Lambda transformation. The requirement is to prepare existing historical text data inside a SageMaker AI data preparation workflow, so this service choice does not fit the stated workflow."
+      },
+      {
+        "letter": "B",
+        "text": "Add a SageMaker Data Wrangler custom transform for the vessel-code cleanup rule before export.",
+        "is_correct": true,
+        "feedback": "SageMaker Data Wrangler supports custom transforms when built-in transforms do not cover a domain-specific rule. A custom transform is appropriate for preserving specialized vessel codes while keeping the workflow in SageMaker AI."
+      },
+      {
+        "letter": "C",
+        "text": "Prepare the dataset in Amazon QuickSight and publish the tokenized output as training data.",
+        "is_correct": false,
+        "feedback": "Amazon QuickSight data preparation provides limited ETL for analytics datasets, such as changing field names, calculated fields, SQL queries, and data types. It is not the appropriate tool for ML-oriented text tokenization and feature preparation for SageMaker AI training."
+      },
+      {
+        "letter": "D",
+        "text": "Run an AWS Glue crawler on the S3 prefix to infer schema and tokenize notes in the Data Catalog.",
+        "is_correct": false,
+        "feedback": "An AWS Glue crawler can discover schema information and populate the AWS Glue Data Catalog. The Data Catalog is a metadata repository, not a place to tokenize text or apply custom feature engineering logic."
+      },
+      {
+        "letter": "E",
+        "text": "Use SageMaker Data Wrangler text transforms to clean, featurize, and tokenize the maintenance notes.",
+        "is_correct": true,
+        "feedback": "SageMaker Data Wrangler includes transforms that are intended for cleaning, transforming, and featurizing data for ML preparation. For text data, this supports the required normalization and tokenization or featurization without requiring a separate ETL cluster."
+      }
+    ],
+    "correct_answers": [
+      "B",
+      "E"
+    ],
+    "explanation": "SageMaker Data Wrangler is the best fit when the transformation work is part of ML data preparation and the team wants visual, SageMaker-native preprocessing. It can apply built-in transforms for cleaning and featurizing data, and it can also run custom transforms when domain rules are too specific for standard operations. See Transform data in Data Wrangler [https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-transform.html].\n\nThe mental model is that Data Wrangler prepares model-ready datasets, while tools such as AWS Glue crawlers and the AWS Glue Data Catalog primarily help discover and organize schemas for query engines and ETL jobs. Amazon Data Firehose is useful for near real-time delivery and simple stream transformations, not for interactively preparing historical training text inside SageMaker AI. QuickSight preparation is aimed at analytics and visualization workflows, so it is not the right place to build tokenized training features."
+  },
+  {
+    "id": 15,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A university astronomy observatory's ML team receives nightly telescope observation metadata as nested JSON files in Amazon S3. A downstream training system expects flat CSV files in Amazon S3 and cannot read nested JSON, Parquet, or ORC. The team wants a managed batch process that can run on a schedule and avoid managing cluster infrastructure.\n\nWhich solution will meet these requirements with the LEAST operational overhead?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Configure Amazon Data Firehose to buffer the JSON records, convert the delivery output to Parquet, and write the files to Amazon S3.",
+        "is_correct": false,
+        "feedback": "Amazon Data Firehose is useful for managed streaming delivery and can convert JSON to columnar formats for Amazon S3 delivery. However, this workload is a scheduled batch transformation, and Parquet is explicitly not accepted by the downstream system."
+      },
+      {
+        "letter": "B",
+        "text": "Run a scheduled AWS Glue ETL job that reads the JSON files from Amazon S3, flattens the records, and writes CSV files to Amazon S3.",
+        "is_correct": true,
+        "feedback": "This option uses AWS Glue for a managed batch ETL workflow that can read JSON from Amazon S3 and write transformed output back to Amazon S3. Writing CSV matches the downstream training system's stated access pattern and format requirement."
+      },
+      {
+        "letter": "C",
+        "text": "Store the JSON files in Amazon EMR HDFS, run Spark SQL over the nested fields, and keep the transformed data on the cluster.",
+        "is_correct": false,
+        "feedback": "Amazon EMR can run Spark workloads that transform nested data. However, storing the result in HDFS ties the output to the cluster lifecycle and does not satisfy the requirement to write flat CSV files to Amazon S3 with minimal operations."
+      },
+      {
+        "letter": "D",
+        "text": "Run an AWS Glue crawler that catalogs the JSON files in Amazon S3, creates table definitions, and exposes the data for Amazon Athena queries.",
+        "is_correct": false,
+        "feedback": "An AWS Glue crawler can discover schema information and populate the AWS Glue Data Catalog. However, a crawler does not flatten the records or write the required CSV files for the downstream training system."
+      }
+    ],
+    "correct_answers": [
+      "B"
+    ],
+    "explanation": "AWS Glue ETL is a good fit when source data in Amazon S3 must be transformed into a different file format for a batch ML preparation workflow. In this scenario, the important access pattern is not analytical column pruning or long-term query optimization. The downstream training system can consume only flat CSV files, so the preparation job should flatten the nested JSON and write CSV output.\n\nColumnar formats such as Parquet and ORC are often better for Athena-style analytics because queries can scan fewer bytes when only a subset of columns is needed. That benefit does not help when the consuming system cannot read those formats. Choosing a format should follow the consumer's read pattern and compatibility requirements, not a general rule that columnar formats are always best.\n\nAn AWS Glue crawler is useful for schema discovery and populating the Glue Data Catalog, but cataloging is not the same as writing a transformed dataset. Amazon Data Firehose is better aligned to continuous delivery of streaming records, while Amazon EMR can perform the transformation but introduces cluster management and HDFS lifecycle concerns. For AWS Glue format capabilities, see AWS Glue for Spark data format support [https://docs.aws.amazon.com/glue/latest/dg/aws-glue-programming-etl-format.html]. For the columnar analytics tradeoff, see Use columnar storage formats in Athena [https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html]."
+  },
+  {
+    "id": 16,
+    "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A pharmaceutical safety team is preparing a new prompt version for an Amazon Bedrock application that drafts responses to medication inquiries. Before promotion, pharmacists must review a representative evaluation set for accuracy, completeness, tone, and safe handling of sensitive information. In production, the application must also apply policy controls to every prompt and generated response, because user behavior and retrieved context can change over time.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Run a Bedrock human model evaluation with the safety reviewers, and attach Bedrock Guardrails to the application requests and responses.",
+        "is_correct": true,
+        "feedback": "This solution separates pre-release evaluation from runtime enforcement. Human evaluation lets pharmacists judge workload-specific quality dimensions, while guardrails apply policy controls during each live interaction."
+      },
+      {
+        "letter": "B",
+        "text": "Compare candidate responses by using ROUGE and BERTScore, and promote the prompt when both scores improve against references.",
+        "is_correct": false,
+        "feedback": "ROUGE and BERTScore can provide useful automated signals for text generation quality, but they are incomplete for high-risk, judgment-heavy reviews. Improved scores do not ensure that pharmacists agree the responses are safe, complete, and appropriate."
+      },
+      {
+        "letter": "C",
+        "text": "Deploy Bedrock Guardrails for the application flow, and skip pre-release expert review when the guardrail policies pass tests.",
+        "is_correct": false,
+        "feedback": "Guardrails are runtime safeguards, not a substitute for evaluation of model and prompt behavior against a representative dataset. Passing guardrail tests does not prove that responses are complete, clinically accurate, or useful for the intended task."
+      },
+      {
+        "letter": "D",
+        "text": "Run a Bedrock automatic model evaluation with toxicity metrics, and let reviewers inspect only the CloudWatch invocation metrics.",
+        "is_correct": false,
+        "feedback": "Automatic metrics can help measure selected quality or safety attributes, but they do not replace expert review for nuanced clinical correctness and tone. CloudWatch invocation metrics describe operational behavior, not whether generated medical responses are accurate or appropriate."
+      }
+    ],
+    "correct_answers": [
+      "A"
+    ],
+    "explanation": "For generative AI systems, evaluation and runtime safeguards solve different problems. Human evaluation measures whether a candidate prompt or model behaves acceptably on an evaluation dataset, especially when correctness, completeness, tone, or safety require subject matter judgment. Bedrock Guardrails apply policy controls in the application flow for live prompts and responses, which helps manage changing user inputs, retrieved context, and model behavior after deployment.\n\nAmazon Bedrock supports model evaluations that can use automated metrics, LLM-as-a-judge, or human workers, as described in the Amazon Bedrock evaluations overview [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html]. For a workload that requires pharmacists to review generated answers, a human evaluation job with an appropriate work team is the integrated approach, and the setup process is covered in Create a model evaluation job that uses human workers [https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-jobs-management-create-human.html]. Automated metrics such as ROUGE or BERTScore are useful supporting signals, but they should not be treated as exact-output gates for nuanced text generation quality. Similarly, guardrails should not be used as the only release criterion, because runtime policy enforcement does not measure whether the prompt version produces high-quality answers across the evaluation dataset."
+  },
+  {
+    "id": 17,
+    "domain": "Content Domain 3: Deployment and Orchestration of ML and AI",
+    "type": "multi-select",
+    "select_count": 2,
+    "question": "A city transit authority's ML operations team has a trained PyTorch ridership anomaly model packaged with an inference container. The model will support an internal dashboard that sends synchronous prediction requests only during occasional planning reviews. Traffic is idle most of the week and bursty during reviews. The dashboard can tolerate cold starts. The team wants deployment automation and wants to avoid provisioning endpoint instances.\n\nWhich TWO deployment approaches would each meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Deploy a pre-trained SageMaker JumpStart model to a managed endpoint instead of deploying the packaged model.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because SageMaker JumpStart is primarily used to deploy pre-trained models to preconfigured endpoints. It is not the appropriate deployment mechanism for hosting this team's already packaged custom model while also avoiding endpoint instance provisioning."
+      },
+      {
+        "letter": "B",
+        "text": "Create the SageMaker model, serverless endpoint configuration, and endpoint by using Boto3 or AWS CLI.",
+        "is_correct": true,
+        "feedback": "This option is correct because Boto3 and the AWS CLI can automate the SageMaker hosting workflow. Using a serverless endpoint configuration avoids selecting and maintaining endpoint instances for the sporadic synchronous workload."
+      },
+      {
+        "letter": "C",
+        "text": "Deploy the model to a SageMaker Serverless Inference endpoint by using the SageMaker Python SDK.",
+        "is_correct": true,
+        "feedback": "This option is correct because SageMaker Serverless Inference is a good fit for workloads with idle periods and uneven traffic that can tolerate cold starts. The SageMaker Python SDK provides a programmatic deployment path, including deployment settings from code."
+      },
+      {
+        "letter": "D",
+        "text": "Deploy the model to a SageMaker real-time endpoint by using the SageMaker Python SDK with endpoint auto scaling.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because real-time endpoints are designed for low-latency interactive workloads that use provisioned endpoint capacity. Auto scaling can adjust capacity based on traffic, but it does not match the requirement to avoid provisioning endpoint instances for an idle-heavy workload."
+      },
+      {
+        "letter": "E",
+        "text": "Deploy the model to a SageMaker Asynchronous Inference endpoint by using Boto3 and have the dashboard retrieve results from Amazon S3.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because asynchronous inference queues requests and returns results asynchronously, commonly through Amazon S3. The dashboard sends synchronous prediction requests, so changing the interaction pattern to retrieve results later does not meet the requirement."
+      }
+    ],
+    "correct_answers": [
+      "B",
+      "C"
+    ],
+    "explanation": "SageMaker Serverless Inference is designed for inference workloads that have intermittent or unpredictable traffic and can tolerate cold starts. It removes the need to choose and manage endpoint instances, which makes it a strong match when an application is idle for long periods but still needs synchronous invocations when users are active.\n\nProgrammatic deployment can be done through the SageMaker Python SDK or through service APIs exposed by Boto3 and the AWS CLI. The general SageMaker deployment choices are summarized in Deploy models for inference [https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model.html], and the serverless endpoint creation path is described in Create a serverless endpoint [https://docs.aws.amazon.com/sagemaker/latest/dg/serverless-endpoints-create.html].\n\nReal-time endpoints remain useful when consistently low latency and provisioned capacity are required, and endpoint auto scaling helps adjust that provisioned capacity as traffic changes. Asynchronous inference is better when requests can be queued and processed later, especially for longer-running jobs, but it changes the application contract from synchronous responses to asynchronous result retrieval. JumpStart simplifies deployment of pre-trained models, but it is not the right fit for this custom packaged model and the stated hosting pattern."
+  },
+  {
+    "id": 18,
+    "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A global hotel chain's guest experience team stores customer chat messages in an Amazon S3 data lake. The messages are plain text and can be written in English or Spanish. Before the messages are analyzed by downstream reporting jobs, the team must identify the language of each message and flag messages that contain personally identifiable information (PII). The team wants to use a managed AWS AI service with the least custom ML development.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use Amazon Comprehend to detect the dominant language and identify PII entities in each message.",
+        "is_correct": true,
+        "feedback": "Amazon Comprehend is a managed natural language processing service for analyzing text. It can detect insights such as dominant language and PII entities, which matches the requirements for English and Spanish plain-text messages."
+      },
+      {
+        "letter": "B",
+        "text": "Use Amazon Textract to analyze each message and extract form fields for downstream redaction.",
+        "is_correct": false,
+        "feedback": "Amazon Textract is designed to extract text and structured data from documents such as forms and tables. The input in this scenario is already plain text, and the required tasks are language identification and PII detection rather than document extraction."
+      },
+      {
+        "letter": "C",
+        "text": "Use Amazon Transcribe to process each message and create a transcript with speaker labels.",
+        "is_correct": false,
+        "feedback": "Amazon Transcribe converts spoken audio into text and supports transcription-related features. The messages are already stored as text, so creating transcripts from audio does not address the language and PII analysis requirements."
+      },
+      {
+        "letter": "D",
+        "text": "Use Amazon Rekognition to inspect each message and detect moderation labels before routing.",
+        "is_correct": false,
+        "feedback": "Amazon Rekognition analyzes images and videos for visual content such as objects, faces, text in images, and unsafe content. The scenario requires analysis of plain-text chat messages, so an image and video analysis service is not appropriate."
+      }
+    ],
+    "correct_answers": [
+      "A"
+    ],
+    "explanation": "Amazon Comprehend is the best fit when the source data is text and the task is to extract natural language insights. For this workflow, the important distinction is that the team does not need to train a custom NLP model or first convert another media type into text. Comprehend provides managed text analysis capabilities such as dominant language detection and PII entity detection for supported text inputs, which downstream jobs can use for filtering, reporting, or additional governance steps.\n\nThe other managed AI services solve different input and task problems. Amazon Textract extracts text and structure from scanned documents, forms, and tables, but it is not the right starting point for plain-text chat messages. Amazon Rekognition is for image and video analysis, and Amazon Transcribe is for speech-to-text conversion. For more information, see the Amazon Comprehend documentation on Insights [https://docs.aws.amazon.com/comprehend/latest/dg/concepts-insights.html], the Amazon Textract overview [https://docs.aws.amazon.com/textract/latest/dg/what-is.html], the Amazon Rekognition overview [https://docs.aws.amazon.com/rekognition/latest/dg/what-is.html], and the Amazon Transcribe overview [https://docs.aws.amazon.com/transcribe/latest/dg/what-is.html]."
+  },
+  {
+    "id": 19,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "An e-discovery software team's ML engineers are preparing legal contract excerpts to train a model that extracts the parties, effective dates, governing-law jurisdictions, and payment amounts from each document. The training labels must identify the exact words or phrases that contain each value, not only the document's overall category.\n\nWhich annotation approach should the team use?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Draw bounding boxes around rendered document regions that contain clauses.",
+        "is_correct": false,
+        "feedback": "Bounding boxes are appropriate when the model needs visual locations in an image or rendered page. The requirement is to identify exact text spans and entity types, not to localize larger visual regions."
+      },
+      {
+        "letter": "B",
+        "text": "Assign one primary document category based on the contract's business purpose.",
+        "is_correct": false,
+        "feedback": "This approach describes text classification, which labels a whole document or passage. It would not identify the exact words or phrases that contain the extracted values."
+      },
+      {
+        "letter": "C",
+        "text": "Assign all applicable topic labels to the document without marking spans.",
+        "is_correct": false,
+        "feedback": "This approach describes multi-label classification, where several labels can apply to the same item. It can indicate topics present in a document, but it does not teach a model where entities appear in the text."
+      },
+      {
+        "letter": "D",
+        "text": "Tag each relevant text span with the entity type that the span represents.",
+        "is_correct": true,
+        "feedback": "This is the correct approach because the model needs to learn which words or phrases correspond to specific entity types. Named entity recognition annotations identify spans in text and label them as entities such as organizations, dates, locations, or amounts."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "For this labeling task, the important distinction is the unit being labeled. Document classification labels the entire document, multi-label classification assigns multiple document-level tags, and object detection labels visual regions. The requirement is different: each relevant phrase in the contract must be tagged with what that phrase represents.\n\nNamed entity recognition is the annotation pattern that fits this need. Annotators mark spans of text and assign entity classes, so a model can learn that a particular phrase is a party name, date, jurisdiction, or payment amount. This kind of training data is useful when the goal is structured extraction from unstructured text rather than routing, categorization, or visual detection.\n\nHuman labeling workflows should also include clear instructions and quality checks so annotators mark spans consistently. Amazon SageMaker Ground Truth documentation describes human-in-the-loop labeling concepts, input and output data, and annotation consolidation in labeling workflows: Overview of SageMaker Ground Truth human-in-the-loop labeling [https://docs.aws.amazon.com/sagemaker/latest/dg/sms.html] and Annotation consolidation [https://docs.aws.amazon.com/sagemaker/latest/dg/sms-annotation-consolidation.html]."
+  },
+  {
+    "id": 20,
+    "domain": "Content Domain 3: Deployment and Orchestration of ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A precision agriculture startup's ML team trains crop disease classifiers in Amazon SageMaker AI. Each training run logs parameters, loss metrics, and model artifacts in MLflow. A recent audit found that the team could not consistently prove which artifact and evaluation metrics were approved before each production deployment. The team wants to keep experiment tracking and add a repeatable approval gate for future releases.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Register the selected MLflow model in SageMaker Model Registry, attach evaluation metadata, and let CI/CD deploy only approved versions.",
+        "is_correct": true,
+        "feedback": "This solution keeps MLflow for experiment tracking while using SageMaker Model Registry to manage deployable model versions. Model Registry supports model metadata, approval status, and CI/CD promotion patterns that help establish an auditable release process."
+      },
+      {
+        "letter": "B",
+        "text": "Package the selected MLflow artifact with the endpoint container image, tag the image with the run ID, and deploy the newest image tag.",
+        "is_correct": false,
+        "feedback": "Container image tags can help identify serving code, but they are not a governed model-version catalog with approval status. This approach also mixes model artifact versioning with image release management, which makes audits harder when models and containers change independently."
+      },
+      {
+        "letter": "C",
+        "text": "Create a new SageMaker endpoint for each MLflow run, compare runtime metrics in CloudWatch, and route all traffic to the best endpoint.",
+        "is_correct": false,
+        "feedback": "Separate endpoints can help test deployed candidates, but endpoints are not the right system of record for model lineage or release approval. Runtime metrics in CloudWatch do not prove which predeployment evaluation results were reviewed and approved."
+      },
+      {
+        "letter": "D",
+        "text": "Copy the selected MLflow artifact to a timestamped Amazon S3 prefix, record metrics in a spreadsheet, and deploy the newest S3 object.",
+        "is_correct": false,
+        "feedback": "Amazon S3 can store model artifacts, but timestamped prefixes and spreadsheets do not provide a managed approval workflow or reliable model release history. This is a manual tracking pattern that is prone to drift between the artifact, metrics, and deployed endpoint."
+      }
+    ],
+    "correct_answers": [
+      "A"
+    ],
+    "explanation": "SageMaker Model Registry provides a managed place to catalog model versions, associate metadata such as evaluation results, track approval status, and connect approved versions to deployment automation. MLflow on SageMaker AI is useful for tracking experiments, parameters, metrics, and artifacts, but the release process still needs a governed registry when the question asks for repeatable production promotion and audits.\n\nThe practical pattern is to keep MLflow as the experiment-tracking system, then register the selected model version in Model Registry with the relevant metrics and metadata. A CI/CD workflow can then use the model version's approval status as a promotion gate, so deployment depends on an explicit release decision rather than on whichever file, endpoint, or image tag appears newest. For more information, see Overview of SageMaker Model Registry capabilities [https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry.html] and Register MLflow models with SageMaker Model Registry [https://docs.aws.amazon.com/sagemaker/latest/dg/mlflow-track-experiments-model-registration.html]."
+  },
+  {
+    "id": 21,
+    "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+    "type": "multi-select",
+    "select_count": 2,
+    "question": "An online education provider's AI platform team is choosing a foundation model for a tutoring assistant. The assistant will answer course questions from prompts that include retrieved lesson context. The team has a representative prompt dataset and wants to choose the model that provides the best quality for the expected operating cost before releasing the assistant.\n\nWhich TWO actions should the team take?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Run Amazon Bedrock Model Evaluations to compare the candidate FMs on the team’s prompt dataset.",
+        "is_correct": true,
+        "feedback": "Amazon Bedrock Model Evaluations can assess foundation model behavior against a prompt dataset by using automated metrics, human evaluation, or LLM-as-a-judge methods. This action helps the team compare models on workload-specific quality dimensions instead of relying only on generic results."
+      },
+      {
+        "letter": "B",
+        "text": "Apply Amazon Bedrock Guardrails to each FM, then use blocked responses as the only quality metric.",
+        "is_correct": false,
+        "feedback": "Amazon Bedrock Guardrails are runtime safeguards that enforce policies such as safety controls and denied topics. Guardrails do not replace model evaluation across correctness, relevance, helpfulness, or other quality dimensions."
+      },
+      {
+        "letter": "C",
+        "text": "Use token counting with expected context and response limits to estimate inference cost for each FM.",
+        "is_correct": true,
+        "feedback": "Foundation model inference cost is driven largely by input and output tokens, and retrieved context can materially increase token usage. Estimating token usage lets the team compare quality scores against expected cost and make a price-performance decision."
+      },
+      {
+        "letter": "D",
+        "text": "Choose the FM with the highest public benchmark score, then measure cost after production release.",
+        "is_correct": false,
+        "feedback": "Public benchmarks can be useful for initial screening, but they might not reflect the team’s prompt format, retrieval context, or tutoring quality requirements. Deferring cost analysis until after release does not meet the need to choose based on expected operating cost before deployment."
+      },
+      {
+        "letter": "E",
+        "text": "Compare each generated answer with a reference by exact string match, then promote the cheapest FM.",
+        "is_correct": false,
+        "feedback": "Exact string matching is brittle for generative AI because acceptable answers can use different wording while preserving the same meaning. Choosing only the cheapest model ignores whether the model satisfies the workload’s quality requirements."
+      }
+    ],
+    "correct_answers": [
+      "A",
+      "C"
+    ],
+    "explanation": "For a GenAI application, model selection should be based on workload-specific evaluation and cost analysis together. Amazon Bedrock Model Evaluations can compare candidate foundation models against the team’s own prompts by using programmatic evaluation, human evaluation, or LLM-as-a-judge approaches, as described in Amazon Bedrock model evaluation [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html].\n\nCost is not separate from evaluation for foundation models. Prompts, conversation history, retrieved context, and response length all contribute tokens, so token estimates help the team understand whether a higher-scoring model is worth its higher operating cost. The goal is a price-performance decision, not simply choosing the largest model or the cheapest model.\n\nGuardrails are important runtime controls, but they enforce policy during application flow rather than measuring overall model capability. Public leaderboards and exact string comparisons are also incomplete: leaderboards might not match the tutoring workload, and exact string checks are too rigid for valid paraphrases. Bedrock evaluation metrics such as correctness, completeness, helpfulness, and relevance are examples of quality dimensions that can be considered, as shown in Model evaluation metrics for Amazon Bedrock [https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-metrics.html]."
+  },
+  {
+    "id": 22,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "An insurance underwriting analytics team standardizes claim risk features in Amazon SageMaker Feature Store. The team produces transformed feature records every hour and needs analysts to query historical feature values with Amazon Athena. The team wants to avoid maintaining a separate Hive metastore or running crawlers for these feature records. The team does not need low-latency feature lookups for real-time inference.\n\nWhich approach should the team use?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Create the feature group with only an online store, ingest the transformed records, and query the feature records by using Athena through a JDBC connection.",
+        "is_correct": false,
+        "feedback": "An online store is intended for low-latency record retrieval by applications, not historical analytical querying with Athena. This approach also omits the S3-backed offline store that supports batch access patterns."
+      },
+      {
+        "letter": "B",
+        "text": "Stream the transformed records to Amazon Data Firehose, deliver them to Amazon S3, and query the delivered objects with Athena after creating an external table.",
+        "is_correct": false,
+        "feedback": "Amazon Data Firehose is useful for managed delivery to destinations such as Amazon S3, but this approach does not ingest the features into a Feature Store feature group. It also requires separate table setup for Athena rather than using the Feature Store offline store integration."
+      },
+      {
+        "letter": "C",
+        "text": "Create the feature group with an offline store in Amazon S3, ingest the transformed records, and query the automatically created AWS Glue Data Catalog table with Athena.",
+        "is_correct": true,
+        "feedback": "This approach matches a batch analytics workload that needs historical feature values rather than real-time feature retrieval. SageMaker Feature Store can use an offline store in Amazon S3, and the offline store is designed for access by tools such as Athena through catalog metadata."
+      },
+      {
+        "letter": "D",
+        "text": "Store the transformed records directly in Amazon S3, run an AWS Glue crawler on the bucket, and query the crawler-created table with Athena instead.",
+        "is_correct": false,
+        "feedback": "This approach can make S3 data queryable in Athena, but it bypasses SageMaker Feature Store. The requirement is to standardize features in Feature Store and avoid maintaining separate catalog discovery for the feature records."
+      }
+    ],
+    "correct_answers": [
+      "C"
+    ],
+    "explanation": "SageMaker Feature Store supports different access patterns for feature data. The online store is for low-latency access to current feature values, while the offline store stores historical feature records in Amazon S3 for training, batch analysis, and queries from tools such as Athena.\n\nFor an hourly batch feature workflow that does not need real-time inference lookups, the offline store is the better fit. It preserves historical feature values and integrates with the AWS Glue Data Catalog so analytics tools can discover and query the feature data without a separately managed crawler workflow. This is the practical tradeoff: the team gives up the fast application lookup pattern of the online store because the stated requirement is historical analytics, not serving-time retrieval.\n\nStoring data directly in S3 or using Amazon Data Firehose can support data lake ingestion, but those choices do not meet the requirement to ingest into SageMaker Feature Store. Creating only an online store also misses the Athena-oriented batch access pattern. For more information, see the SageMaker documentation for Amazon SageMaker Feature Store [https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store.html] and ingesting data into Feature Store [https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store-ingest-data.html]."
+  },
+  {
+    "id": 23,
+    "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "An aerospace maintenance vendor's AI team is building a retrieval-augmented generation assistant on Amazon Bedrock. The assistant answers technician questions by using approved service manuals as external context. Technicians must be able to verify which manual excerpts influenced each generated answer before they act on the response. The team does not need visibility into model weights or token probabilities.\n\nWhich action should the AI engineer take to help explain each generated answer?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Run Amazon Bedrock Model Evaluations with BERTScore to compare responses with technician-written answers.",
+        "is_correct": false,
+        "feedback": "BERTScore is useful for evaluating semantic similarity between generated text and reference text. However, this approach evaluates model quality across prompts and does not show which manual excerpts supported a specific runtime answer."
+      },
+      {
+        "letter": "B",
+        "text": "Use Amazon Bedrock Knowledge Bases to retrieve manual passages and include source citations in the response.",
+        "is_correct": true,
+        "feedback": "This option is correct because a knowledge base can retrieve relevant source chunks for a prompt and use those chunks as context for generation. Returning the sources with the answer helps technicians understand which documents influenced the generated output."
+      },
+      {
+        "letter": "C",
+        "text": "Compute ROUGE-L scores for each answer to compare sequence overlap with technician-written references.",
+        "is_correct": false,
+        "feedback": "ROUGE-L measures overlap based on the longest common subsequence between generated and reference text. This metric can help evaluate summarization quality, but it does not provide source attribution for an individual generated answer."
+      },
+      {
+        "letter": "D",
+        "text": "Apply Amazon Bedrock Guardrails for each request to filter unsafe topics and sensitive information.",
+        "is_correct": false,
+        "feedback": "Guardrails help enforce runtime safety policies such as content filtering, denied topics, and sensitive-information controls. Guardrails do not explain which retrieved documents or passages influenced a generated answer."
+      }
+    ],
+    "correct_answers": [
+      "B"
+    ],
+    "explanation": "For a retrieval-augmented generation application, the most useful explanation for many users is often source attribution: showing the retrieved passages that were provided to the foundation model as context. Amazon Bedrock Knowledge Bases can retrieve relevant chunks from configured data sources and use them during generation, so returning citations or source references gives technicians a practical way to verify the answer against approved manuals. See Amazon Bedrock Knowledge Bases retrieval and RetrieveAndGenerate [https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-retrieval.html].\n\nEvaluation metrics such as BERTScore and ROUGE-L are useful in development and CI/CD because they compare generated responses against reference outputs. They help measure quality, but they do not explain the evidence behind a single live response. Amazon Bedrock model evaluation can also use judge-based approaches to score generated responses, as described in Amazon Bedrock model evaluation with an LLM-as-a-judge [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-judge.html].\n\nGuardrails address a different requirement: enforcing responsible AI policies at runtime. They can filter or block content, but they are not a replacement for citations when users need to verify the retrieved facts that influenced an answer."
+  },
+  {
+    "id": 24,
+    "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "An electric utility's customer operations team uses an Amazon Bedrock generative AI assistant to summarize outage reports and draft customer notifications. Most requests involve short, standardized outage updates, but some requests require detailed reasoning about unusual restoration plans. The team currently sends every request to its highest-capability FM. Latency must remain suitable for an interactive application, and the team wants to reduce inference spend without changing the user workflow.\n\nWhich solution will meet these requirements MOST cost-effectively?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Move Amazon Bedrock invocations to batch processing and return generated notifications after each scheduled batch job finishes.",
+        "is_correct": false,
+        "feedback": "Batch processing can reduce cost for non-interactive workloads that can wait for asynchronous completion. This assistant must remain suitable for interactive use, so scheduled batch completion does not meet the latency requirement."
+      },
+      {
+        "letter": "B",
+        "text": "Use Amazon Bedrock intelligent prompt routing to send routine prompts to a lower-cost FM and complex prompts to a stronger FM.",
+        "is_correct": true,
+        "feedback": "This option is correct because it matches model capability to request complexity instead of using the most expensive model for every request. The assistant can preserve quality for difficult cases while reducing spend on routine prompts that do not need the strongest FM."
+      },
+      {
+        "letter": "C",
+        "text": "Purchase Amazon Bedrock Provisioned Throughput for the strongest FM and continue sending every assistant request to that FM.",
+        "is_correct": false,
+        "feedback": "Provisioned Throughput can be appropriate for steady, high-volume workloads that need consistent performance. However, continuing to use the strongest FM for every request does not reduce unnecessary model usage for routine prompts."
+      },
+      {
+        "letter": "D",
+        "text": "Enable Amazon Bedrock prompt caching for all assistant requests and continue using the strongest FM for every request.",
+        "is_correct": false,
+        "feedback": "Prompt caching can help when requests reuse the same prompt prefix and the selected model and API support caching. However, continuing to use the strongest FM for all routine and complex requests misses the larger cost optimization opportunity in this scenario."
+      }
+    ],
+    "correct_answers": [
+      "B"
+    ],
+    "explanation": "For FM applications, a practical cost-control pattern is to avoid treating every prompt as if it needs the most capable model. Intelligent prompt routing, also called tiered model usage, sends simpler requests to a lower-cost model and reserves a stronger model for prompts that require more reasoning or higher quality. This works well when the workload has a mix of routine and difficult requests, because the application can reduce average token cost without forcing users into a different workflow.\n\nProvisioned Throughput changes the capacity and performance economics for a selected model, but it does not by itself reduce waste if every request still goes to the largest model. Batch processing is useful when latency is not important, but an interactive assistant usually needs near-real-time responses. Prompt caching can be a useful complementary optimization for repeated prompt prefixes, but it is not a substitute for choosing an appropriately sized model for each request.\n\nAmazon Bedrock provides intelligent prompt routing for optimizing quality and cost among models, as described in Amazon Bedrock intelligent prompt routing [https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html]. For broader cost and capacity tradeoffs, see Amazon Bedrock capacity and performance options [https://docs.aws.amazon.com/bedrock/latest/userguide/capacity-limits-cost-optimization.html]."
+  },
+  {
+    "id": 25,
+    "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A robotics manufacturer’s ML team is training a deep neural network in Amazon SageMaker AI to classify sensor sequences. The training loss and validation loss remain nearly flat after many steps. The team suspects that gradients or weights might be unstable, but the training instances show normal CPU, GPU, memory, and disk utilization. Which action should the team take to investigate the convergence issue?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use Amazon CloudWatch to graph CPU, GPU, memory, and disk utilization and configure alarms for the training job.",
+        "is_correct": false,
+        "feedback": "CloudWatch is appropriate for infrastructure and system monitoring during training. The scenario already states that those resource metrics appear normal, and CloudWatch does not provide the model-internal gradient and weight visualizations needed for this investigation."
+      },
+      {
+        "letter": "B",
+        "text": "Use SageMaker Debugger built-in rules as the go-forward tool to detect convergence failures in new training jobs.",
+        "is_correct": false,
+        "feedback": "SageMaker Debugger historically provided rules for training issues, but it is now in maintenance mode and should not be the go-forward choice for new debugging workflows. Current workflows should use tools such as TensorBoard for model internals, MLflow for experiment tracking, and CloudWatch for infrastructure metrics."
+      },
+      {
+        "letter": "C",
+        "text": "Use TensorBoard on SageMaker AI to inspect loss curves, gradient distributions, and weight histograms during training.",
+        "is_correct": true,
+        "feedback": "This option is correct because TensorBoard is designed to visualize model-training internals, including scalar loss curves and distributions for gradients and weights. These views help the team investigate whether the model is failing to learn because of issues such as unstable gradients or ineffective weight updates."
+      },
+      {
+        "letter": "D",
+        "text": "Use SageMaker AI with MLflow to compare run parameters, artifacts, lineage, and scalar loss metrics across experiments.",
+        "is_correct": false,
+        "feedback": "MLflow is useful for experiment tracking, reproducibility, and comparing scalar metrics across runs. However, MLflow alone is not the best fit when the team specifically needs to inspect gradient distributions and weight histograms inside the training process."
+      }
+    ],
+    "correct_answers": [
+      "C"
+    ],
+    "explanation": "When a model is not converging, the first step is to separate infrastructure symptoms from model-training symptoms. Normal CPU, GPU, memory, and disk utilization reduces the likelihood that the flat loss curves are caused by a resource bottleneck, so the team should inspect the training dynamics inside the model.\n\nTensorBoard on SageMaker AI is the best fit for visualizing scalars, gradients, weights, and related training behavior. Loss curves show whether learning is progressing, while gradient distributions and weight histograms can reveal deeper issues such as vanishing gradients, exploding gradients, or ineffective updates. For more information, see SageMaker AI with TensorBoard [https://docs.aws.amazon.com/sagemaker/latest/dg/tensorboard-on-sagemaker.html] and SageMaker AI overview of debugging model performance and convergence issues [https://docs.aws.amazon.com/sagemaker/latest/dg/train-debug-and-improve-model-performance.html].\n\nMLflow, CloudWatch, and TensorBoard are complementary rather than interchangeable. MLflow helps compare experiments, parameters, metrics, and artifacts across runs, while CloudWatch focuses on infrastructure metrics and alarms. SageMaker Debugger is a less appropriate go-forward choice for new workflows because current exam guidance treats its historical responsibilities as covered by MLflow, TensorBoard, and CloudWatch."
+  },
+  {
+    "id": 26,
+    "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+    "type": "multi-select",
+    "select_count": 2,
+    "question": "A public radio network's ML platform team runs Amazon SageMaker AI endpoints for audio classification and uses Amazon Bedrock models for transcript summarization. The workloads have predictable recurring usage, but recent experiments caused several requests for larger service capacity. Finance wants the team to find savings opportunities for recurring ML usage and keep capacity growth aligned with approved operational limits. Which actions should the ML engineer take? (Select TWO)",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use Amazon CloudWatch dashboards to group endpoint CPU metrics and purchase commitments based only on utilization graphs.",
+        "is_correct": false,
+        "feedback": "CloudWatch is useful for monitoring operational metrics such as latency, errors, invocations, and resource utilization. CPU graphs alone do not provide the cost and usage analysis needed to evaluate savings commitments."
+      },
+      {
+        "letter": "B",
+        "text": "Use AWS Service Quotas to review applied quotas and request SageMaker AI or Bedrock quota changes only when justified.",
+        "is_correct": true,
+        "feedback": "Service Quotas helps teams view applied quota values, understand capacity limits, and manage quota increase requests. This supports operational guardrails for growth, although it is not a substitute for a budget that measures dollar spend."
+      },
+      {
+        "letter": "C",
+        "text": "Use AWS CloudTrail Insights to detect unusual API write activity and calculate discounts for recurring inference traffic.",
+        "is_correct": false,
+        "feedback": "CloudTrail Insights is useful for detecting unusual account activity patterns in management events. It does not calculate cost savings opportunities or provide Savings Plans recommendations for ML workloads."
+      },
+      {
+        "letter": "D",
+        "text": "Use AWS Cost Explorer to analyze usage trends and review Savings Plans recommendations for recurring SageMaker AI usage.",
+        "is_correct": true,
+        "feedback": "Cost Explorer is appropriate for analyzing cost and usage patterns over time and forecasting spend. For predictable recurring usage, Savings Plans recommendations can help evaluate whether a commitment could reduce compute costs."
+      },
+      {
+        "letter": "E",
+        "text": "Use AWS Config rules to enforce monthly spend limits and automatically approve larger SageMaker AI endpoint quotas.",
+        "is_correct": false,
+        "feedback": "AWS Config records resource configurations and evaluates resources against compliance rules. It does not enforce monthly cost limits or automatically approve service quota changes for SageMaker AI endpoints."
+      }
+    ],
+    "correct_answers": [
+      "B",
+      "D"
+    ],
+    "explanation": "Cost optimization for ML operations starts with measuring actual usage and spend before changing infrastructure. AWS Cost Explorer helps teams analyze trends, filter and group costs, forecast future usage, and evaluate savings opportunities such as Savings Plans for predictable recurring usage. This fits a workload with steady SageMaker AI endpoint usage better than making commitment decisions from operational metrics alone.\n\nService Quotas is the right tool for capacity governance. Quotas do not directly cap dollars, but they help control how much service capacity can be consumed before someone requests an increase. For SageMaker AI and Amazon Bedrock, reviewing applied quotas and approving increases only when utilization and business need justify them helps prevent uncontrolled growth while still allowing normal operations.\n\nCloudWatch, CloudTrail, and AWS Config remain important operational and governance services, but they solve different problems. CloudWatch monitors workload health, CloudTrail records API activity, and AWS Config tracks configuration and compliance state. None of those services replaces Cost Explorer for cost trend analysis or Service Quotas for service capacity controls. For more information, see AWS Cost Explorer [https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html], AWS Service Quotas [https://docs.aws.amazon.com/servicequotas/latest/userguide/intro.html], Amazon Bedrock quotas [https://docs.aws.amazon.com/bedrock/latest/userguide/quotas.html], and Amazon SageMaker AI quotas [https://docs.aws.amazon.com/sagemaker/latest/dg/regions-quotas.html]."
+  }
+]

@@ -1,0 +1,653 @@
+[
+  {
+    "id": 1,
+    "question_zh": "一家手遊工作室的個人化團隊全天候從對戰伺服器接收玩家事件。該團隊希望建立一個受管特徵儲存庫（managed feature repository），讓多個模型能夠重複使用。遊戲 API 在進行中的對戰裡決定要顯示哪個遊戲內優惠時，必須擷取每位玩家的最新特徵值。\n\n以下哪兩項操作能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "為每個模型維護一個獨立的 S3 特徵資料集，並使用 AWS Glue crawlers 發布結構描述（schemas）。",
+        "feedback_zh": "AWS Glue crawlers 可以探索結構描述並將 Amazon S3 中資料的資訊填入 AWS Glue Data Catalog。但這項做法並未提供受管的線上特徵儲存庫，也未提供遊戲 API 所需的低延遲記錄查詢路徑。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "在每次對戰中決定優惠時，從遊戲 API 使用 Athena 查詢離線 S3 儲存庫。",
+        "feedback_zh": "離線儲存庫適合透過相容於 S3 的分析工具進行批次存取與歷史訓練資料集處理。Athena 查詢並不適合在每次 API 請求時用來擷取最新的特徵值。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "使用 PutRecord 擷取更新，並在推論服務時使用 GetRecord 取得目前的特徵記錄。",
+        "feedback_zh": "PutRecord 與 GetRecord 是 Feature Store 用於串流寫入與讀取特徵記錄的 API。這項操作非常適合在活躍使用者互動期間需要即時最新特徵值的服務路徑。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "將事件傳送至 Amazon Data Firehose，並執行直接從 Firehose 讀取資料的 Spark 消費者。",
+        "feedback_zh": "Amazon Data Firehose 是用於將資料傳送至 Amazon S3、Amazon Redshift 與 Amazon OpenSearch Service 等目的地的受管傳送服務。它不是 Feature Store 的服務介面，而且 Spark 或 KCL 消費者也無法直接從 Firehose 讀取資料。"
+      },
+      {
+        "letter": "E",
+        "text_zh": "在 SageMaker Feature Store 的特徵群組（feature group）上啟用線上儲存庫（online store），以存放玩家特徵記錄。",
+        "feedback_zh": "這項操作支援推論服務情境下對最新特徵值的低延遲存取。特徵群組也為團隊提供一個受管的位置，方便跨模型組織與重複使用特徵定義。"
+      }
+    ],
+    "explanation_zh": "Amazon SageMaker Feature Store 專為管理、共用及提供特徵而設計，可避免每個模型團隊各自維護獨立的特徵檔案。特徵群組可設定為使用線上儲存庫（online store）來低延遲存取最新特徵記錄，以及離線儲存庫（offline store）來進行歷史分析與訓練資料準備。針對本情境的即時推論服務需求，啟用線上儲存庫並搭配 PutRecord 與 GetRecord API 是最適合的方案。\n\n離線儲存庫在資料科學家需要透過 Athena 等 Amazon S3 工具進行批次存取時非常有用，但不適合用於每一次的即時應用程式請求。Amazon Data Firehose、AWS Glue 與 Athena 雖然在資料管線中各有用途，但都無法取代 Feature Store 的受管特徵服務能力。更多資訊請參閱 Amazon SageMaker AI Feature Store [https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store.html]、Feature Store 儲存設定 [https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store-storage-configurations.html] 及將資料擷取至 Feature Store [https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store-ingest-data.html]。",
+    "ai_summary": {
+      "key_points": "本題考點為 Amazon SageMaker Feature Store 的即時特徵服務架構。核心需求包含：跨多模型共用的受管特徵儲存庫、全天候串流寫入玩家最新事件，以及遊戲對戰期間由 API 低延遲讀取單一玩家的最新特徵值。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "AWS Glue Crawler 用於探索 S3 資料結構並建立 Data Catalog 中繼資料，無法提供受管線上特徵庫或即時查詢，且每個模型獨立維護資料集違反共用需求。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Amazon Athena 屬於無伺服器互動式 SQL 查詢服務，適合對離線儲存庫進行批次分析或探索，延遲過高，不適合每次即時 API 請求的特徵查詢。"
+        },
+        {
+          "letter": "C",
+          "purpose": "PutRecord 與 GetRecord 是 SageMaker Feature Store 專為低延遲串流寫入與即時單筆讀取設計的 API，完全符合遊戲 API 即時更新與查詢需求（正確）。"
+        },
+        {
+          "letter": "D",
+          "purpose": "Amazon Data Firehose 用於將串流資料自動批次傳送至 S3、Redshift 或 OpenSearch 等目的地，不支援讓 Spark 直接消費，也不是即時特徵查詢介面。"
+        },
+        {
+          "letter": "E",
+          "purpose": "SageMaker Feature Store 的 feature group 搭配 online store 可集中管理並跨模型共用特徵，並提供低延遲讀取最新特徵值的能力（正確）。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "question_zh": "一家精準農業軟體團隊的 ML 工程師在 Amazon SageMaker AI 中訓練了一個 TensorFlow 影像分類模型。該模型僅使用常見的 TensorFlow 運算，不需要額外的作業系統套件或自訂推論服務協定。團隊需要透過可重複的發布流程將模型部署到 SageMaker AI 即時端點（real-time endpoint），同時將容器維護工作降到最低。\n\n該團隊應該採取哪項行動？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "使用 SageMaker AI 預建的（pre-built）TensorFlow 推論映像檔，並將模型成品（model artifacts）與進入點腳本（entry script）一起打包。",
+        "feedback_zh": "此做法使用受管的框架容器，其中已包含常見的 TensorFlow 推論服務與 SageMaker 整合元件。團隊只需對模型成品與部署組態進行版本控制，即可維持可重複的發布流程，無須維護自訂基礎映像檔。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "以 Ubuntu 為基礎建立包含 TensorFlow 與自訂網頁伺服器的 Docker 映像檔，再將映像檔發布至 Amazon ECR。",
+        "feedback_zh": "當工作負載需要自訂相依套件或自訂推論堆疊時，建立完整的自訂容器才適用。在本情境中，對標準 TensorFlow 工作負載採用此做法只會增加不必要的建置、修補與執行環境維護負擔。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "將 TensorFlow 模型匯入 Amazon Bedrock Custom Model Import，並透過 Bedrock API 呼叫。",
+        "feedback_zh": "Amazon Bedrock Custom Model Import 是針對 Bedrock 支援的自訂基礎模型（foundation model）使用案例所設計。本工作負載是需要部署在 SageMaker AI 即時端點的 TensorFlow 影像分類器，因此不符合部署目標。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "將模型部署在 SageMaker AI 多容器端點（multi-container endpoint）上，分別使用獨立的 TensorFlow 容器與路由容器。",
+        "feedback_zh": "多容器端點適用於單一部署需要多個容器的情況，例如不同框架或分離的元件。本情境僅描述單一標準 TensorFlow 模型，因此增加多個容器只會提高複雜度而無助於解決既定需求。"
+      }
+    ],
+    "explanation_zh": "在 SageMaker AI 上處理容器化 ML 工作負載時，實務決策通常是在「使用預建框架映像檔」、「擴充現有映像檔」與「建立完全自訂映像檔」之間做選擇。當模型使用常見框架且不需要非標準函式庫或自訂推論協定時，使用預建框架推論映像檔（pre-built framework inference image）可大幅降低維運負擔，因為 AWS 會負責維護框架容器整合與預期的執行時期行為。\n\n只有在工作負載需要額外原生相依套件、容器內特殊前處理，或預建映像檔未提供的推論堆疊時，才值得擴充或自訂映像檔。針對一般 TensorFlow 部署從通用作業系統映像檔開始自行撰寫伺服器層屬於反模式，因為這會把安全性修補、相依性相容與推論服務維護全數轉嫁給 ML 團隊，卻沒有明顯好處。多容器端點解決的是在單一端點背後隔離多個容器的問題；而 Bedrock Custom Model Import 則不是在 SageMaker AI 即時端點上託管標準 TensorFlow 分類器的常規做法。更多資訊請參閱 SageMaker AI 容器概觀與決策指南 [https://docs.aws.amazon.com/sagemaker/latest/dg/docker-containers.html] 及 SageMaker AI 預建 Docker 映像檔 [https://docs.aws.amazon.com/sagemaker/latest/dg/docker-containers-prebuilt.html]。",
+    "ai_summary": {
+      "key_points": "本題考點為 Amazon SageMaker AI 推論容器的選型原則。關鍵限制為標準 TensorFlow 影像分類模型、無額外 OS 套件或自訂協定需求，且需部署至 SageMaker AI real-time endpoint 並「最小化容器維護負擔」。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "SageMaker AI pre-built TensorFlow inference image 由 AWS 維護基礎環境與推論框架，搭配模型成品與 entry script 即可重複部署，維護成本最低（正確）。"
+        },
+        {
+          "letter": "B",
+          "purpose": "從頭自建 Docker 映像檔並推送至 ECR 適用於特殊系統套件或自訂伺服器協定，對標準 TensorFlow 模型而言會增加多餘的建置與安全性修補負擔。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Amazon Bedrock Custom Model Import 用於匯入受支援架構的自訂基礎模型（FM）以透過 Bedrock API 呼叫，不適用於標準 TensorFlow 影像分類器與 SageMaker 端點需求。"
+        },
+        {
+          "letter": "D",
+          "purpose": "SageMaker multi-container endpoint 用於在同一端點中託管多個不同容器或框架（如推論管線或多模型直接呼叫），本題僅有單一標準模型，無此必要。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 3,
+    "question_zh": "一家貨運鐵路公司的營運自動化團隊正在為調度員建置生成式 AI 助理。該助理必須能夠根據內部操作手冊回答問題，並且在調度員要求例外審查時，使用現有的 AWS Lambda 函式提交調度審查請求。該助理應自行決定要檢索手冊內容、呼叫函式，或向使用者詢問缺少的請求細節，同時盡可能減少自訂編排程式碼。\n\n哪個解決方案能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "從應用程式呼叫 RetrieveAndGenerate，並在回傳生成回應後，針對每一次調度員請求都呼叫該 Lambda 函式。",
+        "feedback_zh": "此選項不正確，因為 RetrieveAndGenerate 支援檢索增強生成回應，但本身並不負責編排條件式工具使用。對每一次請求都呼叫 Lambda 函式會產生不必要的動作，也無法妥善處理缺少請求細節的情況。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "使用 Amazon Bedrock AgentCore 建置該助理，透過 Gateway 將 Lambda 函式公開為工具，並連接知識庫進行檢索。",
+        "feedback_zh": "此選項正確，因為 Amazon Bedrock AgentCore 可透過 AgentCore Gateway 向代理人公開工具，並支援從知識來源進行檢索。工具描述與參數結構描述（parameter schemas）能協助基礎模型決定何時呼叫工具以及需要哪些必要資訊。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "從自訂 Lambda 函式查詢向量資料庫，將符合的段落附加到提示詞中，並將所有請求路由至該函式。",
+        "feedback_zh": "此選項不正確，雖然自訂檢索函式可以實作 RAG，但團隊必須自行撰寫更多編排邏輯。題目要求以最少的自訂編排程式碼同時支援檢索、工具呼叫與缺少參數的追問處理。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "將手冊儲存為 Bedrock 提示詞版本（prompt versions），新增調度欄位變數，並使用最新核准的提示詞版本呼叫模型。",
+        "feedback_zh": "此選項不正確，因為 Prompt Management 適用於可重複使用且具版本控制的提示詞（包含含變數的提示詞），並非用來讓模型搜尋文件語料庫的檢索管線。"
+      }
+    ],
+    "explanation_zh": "Amazon Bedrock Knowledge Bases 提供受管的檢索增強生成（RAG）能力，適合用於從內部手冊、維運手冊（runbooks）或政策文件回答問題。知識庫會透過已建立索引的文件內容來處理管線中的檢索端，為基礎模型提供相關上下文。\n\n當工作流程還必須執行外部動作（例如呼叫現有的 Lambda 函式）時，Amazon Bedrock AgentCore 是新建代理人開發的適當模式。AgentCore 可透過 AgentCore Gateway 公開工具，並利用工具描述與結構描述，讓模型自行決定要檢索上下文、呼叫工具，或向使用者追問缺少的資訊。這符合營運需求，且無須讓應用程式團隊自行撰寫全部的路由邏輯。\n\nRetrieveAndGenerate 適合應用程式需要直接取得 RAG 回應的情境，但並非完整的工具編排模式。提示詞版本有助於標準化可重複使用的提示詞，而自訂向量搜尋 Lambda 雖可運作，但這些方法要不是缺少受管檢索機制，就是會大幅增加自訂編排的開發工作。更多資訊請參閱 Amazon Bedrock Knowledge Bases 概觀 [https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html] 與從知識庫檢索 [https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-retrieval.html]。",
+    "ai_summary": {
+      "key_points": "本題考點為 Amazon Bedrock AgentCore 與 Knowledge Bases 的整合應用。核心需求是讓 AI 助理具備自主決策能力——在「RAG 文件檢索」、「條件式呼叫 Lambda 工具」與「追問缺少參數」之間自動編排，且要求最少自訂編排程式碼。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "RetrieveAndGenerate API 專為直接執行 RAG 問答而設計，不具備代理人的條件式工具決策與缺漏參數追問能力；每次都強制呼叫 Lambda 也會觸發錯誤動作。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Amazon Bedrock AgentCore 搭配 AgentCore Gateway 可受管地將 Lambda 公開為具結構描述的工具，並整合 Knowledge Base 執行 RAG，由模型自主編排檢索、呼叫與追問（正確）。"
+        },
+        {
+          "letter": "C",
+          "purpose": "以自訂 Lambda 查詢向量庫並手動組裝提示詞屬於自行實作 RAG 與路由邏輯，開發與維護成本高，違反「最少自訂編排程式碼」的限制。"
+        },
+        {
+          "letter": "D",
+          "purpose": "Amazon Bedrock Prompt Management 用於版本化管理與重複使用提示詞範本，無法作為大量文件的檢索管線，也不提供工具編排能力。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 4,
+    "question_zh": "某市政府稅務局的自動化團隊使用 Amazon Bedrock Knowledge Bases 建置 RAG 助理，以回答員工關於現行報稅規定的問題。來源 S3 儲存貯體中還包含舊版草稿程序、掃描的繳款收據以及過時的訓練投影片。該助理有時會檢索到不相關的段落，團隊希望在不降低現行規定回答覆蓋率的情況下，降低嵌入（embedding）與向量儲存庫成本。\n\n哪個解決方案能以最少的維運負擔滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "增加每次查詢的檢索結果數量，並保留完整的文件來源。",
+        "feedback_zh": "增加檢索結果數量雖然可以提供更多上下文，但同時也可能回傳更多來自無關文件的不相關段落。由於不必要的內容仍保留在索引中，此選項並不會降低嵌入或向量儲存庫的成本。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "在生成階段改用較大的基礎模型，並維持現有的完整向量索引不變。",
+        "feedback_zh": "較大的基礎模型在某些情況下可能提升生成品質，但無法解決向量索引檢索到無關內容的問題。此選項可能提高推論成本，且既有的嵌入與向量儲存庫佔用空間仍毫無減少。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "在每次查詢回答前，即時為所有來源文件重新產生新的嵌入向量。",
+        "feedback_zh": "在每次查詢時對整批文件產生嵌入向量，對知識庫工作負載而言是極沒效率的反模式。知識庫的設計是在檢索前預先擷取、分塊、嵌入並建立索引，僅在來源內容變更時才同步索引。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "將知識庫的資料來源限縮為現行規定文件，並重新同步（resynchronize）索引。",
+        "feedback_zh": "此選項能讓向量索引專注於助理真正需要檢索的內容。減少不相關的索引內容不僅能降低嵌入與向量儲存庫用量，還能提升檢索段落的相關性。"
+      }
+    ],
+    "explanation_zh": "在 RAG 工作負載中，Amazon Bedrock 知識庫會在基礎模型生成答案之前，先從已建立索引的文件集合中檢索相關區塊（chunks）。唯有當向量儲存庫僅包含符合應用程式檢索目的的內容時才能發揮最大效益，因為無關文件會增加儲存、索引、查詢與上下文成本，同時降低語意搜尋的精準度。\n\n最務實的最佳化做法是僅針對檢索真正需要的內容建立索引。將資料來源限縮為現行規定文件後，團隊應同步知識庫，讓擷取程序針對目標語料庫重新解析、分塊、嵌入與建立索引。請參閱在 Amazon Bedrock 中建置知識庫 [https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-build.html] 與將資料來源同步擷取至 Amazon Bedrock 知識庫 [https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html]。\n\n增加檢索結果數量只是治標，不僅會增加 Token 用量，還可能引入更多雜訊。選擇更大的基礎模型無法修正檢索索引本身的問題；而在每次使用者查詢時重新嵌入所有文件，相較於維護已建索引的知識庫，更是應避免的高成本反模式。",
+    "ai_summary": {
+      "key_points": "本題考點為 Amazon Bedrock Knowledge Bases 的資料來源治理與成本／精準度最佳化。核心問題在於來源 S3 混入大量過時與無關文件，導致 RAG 檢索雜訊增加並浪費嵌入與向量儲存庫費用，需以最低維運負擔解決。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "調高 top-k 檢索數量會拉進更多不相關區塊與推論 Token 成本，且未移除多餘文件，無法降低向量庫與嵌入開銷。"
+        },
+        {
+          "letter": "B",
+          "purpose": "升級為更大的基礎模型會提高推論成本，卻無法解決上游索引汙染與向量儲存費用過高的根本問題。"
+        },
+        {
+          "letter": "C",
+          "purpose": "查詢時即時對全部文件重新計算 embeddings 會導致極高的延遲與嵌入費用，完全違背 RAG 預先建置向量索引的設計原則。"
+        },
+        {
+          "letter": "D",
+          "purpose": "將 Knowledge Base 資料來源範圍限縮至現行規定文件並執行同步（sync），可從源頭清除雜訊並同時降低嵌入與向量儲存庫成本，維運負擔最低（正確）。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 5,
+    "question_zh": "一家製藥研究平台團隊正在 Amazon Bedrock 上部署代理式（agentic）助理。研究人員將請該助理彙整研究世代（cohort）的中繼資料並產生小型衍生表格。該助理必須自行決定何時呼叫現有的 AWS Lambda 函式、從使用者請求中提供所需的函式輸入參數，並在需要計算時撰寫簡短程式碼片段。團隊希望使用受管的代理式基礎架構，而不是自行建置自訂工具路由器與程式碼執行服務。\n\n哪個解決方案能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "為 Lambda 工具設定 Amazon Bedrock AgentCore Gateway，並啟用 AgentCore Code Interpreter 工具。",
+        "feedback_zh": "此選項正確，因為 AgentCore Gateway 可向代理人公開工具，並讓您定義工具所需的參數。AgentCore 也內建 Code Interpreter 工具，專門支援需要生成並執行程式碼以進行計算或繪製圖表的代理人工作流程。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "為 Lambda 工具部署 SageMaker 多容器端點（multi-container endpoint），並在端點容器中執行生成的程式碼。",
+        "feedback_zh": "SageMaker 多容器端點是用於託管模型推論容器，並非用來提供代理人對外部工具的結構化存取。在推論容器中執行生成的程式碼對本代理式應用而言是不必要的自訂基礎架構。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "為 Lambda 工具設定 Amazon Bedrock Knowledge Bases，並在 SageMaker notebooks 中執行生成的程式碼。",
+        "feedback_zh": "Knowledge Bases 用於從已建索引的資料來源執行檢索增強生成（RAG），而非將 Lambda 函式公開為可呼叫的工具。SageMaker notebooks 可供開發時期執行程式碼，但不提供代理式工作流程所需的受管工具閘道。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "將工具指示儲存在 Amazon Bedrock Prompt Management 中，並由用戶端應用程式呼叫 Lambda 工具。",
+        "feedback_zh": "Prompt Management 可以版本化並重複使用提示詞，但本身不會透過受管閘道向代理人公開工具。由用戶端應用程式呼叫 Lambda 函式會將工具路由邏輯轉移到自訂應用程式碼中。"
+      }
+    ],
+    "explanation_zh": "代理式工作流程的基礎架構將模型的推理迴圈與代理人可使用的外部能力分離開來。在 Amazon Bedrock AgentCore 中，Gateway 是用來向代理人公開工具（包含 Lambda 函式與 API 目標）的受管元件，透過工具描述與輸入結構描述協助模型決定何時以及如何呼叫它們。Code Interpreter 功能則滿足另一項需求：讓代理人能夠生成並執行簡短程式碼以完成計算或表格／圖表輸出，無須團隊自行建置程式碼執行服務。\n\nKnowledge Bases 解決的是不同問題——從已建索引的文件中提供 RAG 檢索上下文。Prompt Management 適合管理可重複使用與版本化的提示詞，但單靠提示詞並無法提供受管的工具呼叫層。SageMaker 端點適用於模型推論託管，將端點容器拿來當作臨時工具路由器或生成程式碼的執行環境屬於維運反模式，因為它重複造輪子、重建了代理式基礎架構已內建的能力。\n\n更多資訊請參閱《Amazon Bedrock AgentCore 開發人員指南》中的 Amazon Bedrock AgentCore 概觀 [https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html] 與 Gateway 核心概念 [https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-core-concepts.html]。",
+    "ai_summary": {
+      "key_points": "本題考點為 Amazon Bedrock AgentCore 的受管工具閘道（Gateway）與內建程式碼解譯器（Code Interpreter）。核心需求為讓 AI 代理人自主呼叫現有 Lambda 函式並安全執行動態計算程式碼，且避免自建路由器與沙箱執行環境。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "AgentCore Gateway 負責受管公開 Lambda 工具與參數定義，AgentCore Code Interpreter 負責安全執行計算與資料處理程式碼，完全符合受管代理式架構需求（正確）。"
+        },
+        {
+          "letter": "B",
+          "purpose": "SageMaker multi-container endpoint 用於託管多個 ML 推論容器，並不提供代理人工具路由，在其中執行 LLM 生成程式碼更是高風險且多餘的自建架構。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Bedrock Knowledge Bases 用於 RAG 文件檢索而非呼叫 Lambda；SageMaker notebooks 是互動式開發環境，不適合當作生產級代理人的受管程式碼執行服務。"
+        },
+        {
+          "letter": "D",
+          "purpose": "Bedrock Prompt Management 僅負責提示詞版本控制，無法提供工具閘道；改由用戶端呼叫 Lambda 等同自行撰寫路由程式碼，違反題目需求。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 6,
+    "question_zh": "一家線上教育業者的 ML 團隊在 Amazon SageMaker AI 中訓練一個神經網路，用於為簡答題評分。團隊正在調整模型架構與超參數。部分候選訓練可能會死背訓練範例（過度擬合），而其他候選訓練則可能無法從資料中學到足夠的訊號（擬合不足）。團隊希望在部署前比較候選模型並及早發現泛化問題，同時不採用已進入維護模式（maintenance mode）的服務。\n\n該團隊應該採取哪兩項行動？（選兩項）",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "僅使用 CloudWatch 的 CPU、GPU、記憶體與磁碟指標來挑選運算使用率最低的候選模型。",
+        "feedback_zh": "此操作不正確，因為 CloudWatch 基礎架構指標是用來識別資源瓶頸、限流與異常系統行為。這些指標無法衡量模型是否過度擬合訓練集，或是否未能學會任務。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "在 SageMaker AI 上使用 TensorBoard 檢視候選訓練過程中的訓練與驗證曲線。",
+        "feedback_zh": "此操作正確，因為 TensorBoard 非常適合將訓練與驗證曲線以及更深層的訓練行為視覺化。這些曲線有助於在模型升級部署前，找出顯示過度擬合或擬合不足的模式。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "為新作業採用 SageMaker Debugger 張量規則（tensor rules），作為核准模型升級部署的主要機制。",
+        "feedback_zh": "此操作不正確，因為 SageMaker Debugger 已進入維護模式，不應作為新監控工作流程的長期選擇。目前建議的做法是使用 MLflow、TensorBoard 與 CloudWatch 等工具，分別處理實驗追蹤、模型內部狀態與基礎架構指標。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "在 SageMaker AI 中使用 MLflow 記錄訓練與驗證損失（losses）、超參數與成品，以進行跨次執行的比較。",
+        "feedback_zh": "此操作正確，因為 MLflow 可跨訓練執行追蹤純量指標、參數、超參數、成品與模型血統（lineage）。比較這些記錄有助於團隊辨識哪個候選模型具有較佳的泛化能力，而非僅依賴單一訓練指標。"
+      },
+      {
+        "letter": "E",
+        "text_zh": "在完成最大設定紀元數（epochs）後，直接升級部署最終訓練損失最低的候選模型。",
+        "feedback_zh": "此操作不正確，因為光看訓練損失低可能代表模型過度貼合訓練範例（過度擬合）。團隊必須評估驗證集表現與其他泛化指標，才能判斷候選模型是否更佳。"
+      }
+    ],
+    "explanation_zh": "要預防過度擬合（overfitting）與擬合不足（underfitting），不能只看最終的訓練損失。死背訓練範例的模型在訓練集上可能表現極佳，但在驗證集上表現惡化；而容量不足或過度正規化的模型則在訓練與驗證資料上都會表現不佳。\n\nSageMaker AI 中的 MLflow 有助於保存每次實驗的完整脈絡，包括損失值、超參數、參數、成品與血統資訊。這讓團隊能並排比較候選執行，依據可重現的證據而非直覺來挑選模型版本。\n\nTensorBoard 則與 MLflow 互補，將訓練動態視覺化。透過訓練與驗證曲線，工程師能清楚觀察模型何時收斂、發散、過度記憶或學習訊號不足，進而在部署前及早調整。\n\nCloudWatch 依然重要，但屬於不同層面的問題：CPU、GPU、記憶體、磁碟、延遲與錯誤指標描述的是基礎架構行為，而非模型泛化能力。只挑訓練損失最低的模型，或採用已進入維護模式的工具作為主要新流程，都不符合 SageMaker AI 關於使用訓練與驗證曲線指南 [https://docs.aws.amazon.com/sagemaker/latest/dg/train-valid-curve.html] 中強調的驗證導向思維。",
+    "ai_summary": {
+      "key_points": "本題考點為 Amazon SageMaker AI 中現代化的實驗追蹤與訓練監控工具選擇，以及過度擬合／擬合不足的診斷方式。關鍵限制是必須比較候選模型泛化能力，且「不可採用維護模式（maintenance mode）的服務」（如 SageMaker Debugger）。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "CloudWatch 系統指標（CPU/GPU/記憶體）用於監控硬體資源與瓶頸，無法反映模型的泛化能力、過度擬合或擬合不足。"
+        },
+        {
+          "letter": "B",
+          "purpose": "SageMaker AI 整合的 TensorBoard 可即時視覺化訓練與驗證曲線，是辨識 overfitting 與 underfitting 的核心工具（正確）。"
+        },
+        {
+          "letter": "C",
+          "purpose": "SageMaker Debugger 雖曾用於檢查張量規則，但目前處於維護模式（maintenance mode），不符合題目對新工作流程的限制。"
+        },
+        {
+          "letter": "D",
+          "purpose": "SageMaker AI 的受管 MLflow 用於集中記錄與比較多次實驗的訓練／驗證指標、超參數、模型成品與血統（lineage），方便挑選泛化最佳的模型（正確）。"
+        },
+        {
+          "letter": "E",
+          "purpose": "僅依最終 training loss 最低來挑選模型容易誤選嚴重過度擬合的候選模型，忽略了驗證集上的泛化表現。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 7,
+    "question_zh": "一家運動分析公司的 ML 平台團隊必須對儲存在 Amazon S3 中的數百萬筆歷史球員事件記錄進行評分。該評分作業會在每個比賽日結束後執行一次，下游分析師需要在隔天早上之前取得位於 Amazon S3 的預測結果檔案。沒有任何應用程式需要互動式預測，且團隊希望在沒有執行評分作業時，避免為推論端點付費。\n\n哪種推論策略能以最具成本效益的方式滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "為 S3 記錄部署 Amazon SageMaker AI 即時端點（real-time endpoint）。",
+        "feedback_zh": "即時端點適合需要低延遲互動式預測的應用程式。針對每日僅執行一次的離線作業而持續維持端點運作，會在沒有請求時產生不必要的費用。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "為 S3 記錄執行 Amazon SageMaker AI 批次轉換作業（batch transform job）。",
+        "feedback_zh": "此選項正確，因為批次轉換專為對資料集（例如儲存在 Amazon S3 中的檔案）執行離線推論而設計。它不需要常駐的推論端點，非常適合沒有互動式延遲需求的排程評分工作負載。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "為 S3 記錄部署 Amazon SageMaker AI 非同步端點（asynchronous endpoint）。",
+        "feedback_zh": "非同步推論適合處理時間較長或承載資料（payload）比一般即時請求更大的佇列式請求。本情境描述的是定期大量資料集評分並將結果寫回 Amazon S3，因此批次轉換更符合此工作負載模式。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "為 S3 記錄部署 Amazon SageMaker AI 無伺服器端點（serverless endpoint）。",
+        "feedback_zh": "無伺服器推論適合具有閒置時段、流量不均且可容忍冷啟動的端點工作負載。然而本工作負載是大型排程資料集評分作業，採用離線批次策略比逐筆呼叫端點更合適。"
+      }
+    ],
+    "explanation_zh": "選擇推論策略時，應先從工作負載型態出發。即時推論（Real-time inference）適用於需要低延遲的互動式應用程式；而批次轉換（Batch transform）則適用於不需要立即回傳給呼叫端、可直接產出預測檔案的離線資料集評分。\n\n在本情境中，記錄已存放在 Amazon S3、作業採排程執行，且沒有即時請求服務需求。Amazon SageMaker AI 批次轉換作業可直接處理整個資料集並將預測結果寫回 Amazon S3，且在作業之間無須維持任何常駐端點。\n\n無伺服器推論與非同步推論雖然相較固定容量端點降低了部分維運負擔，但兩者本質上仍屬於端點呼叫模式，各自適用於不同場景：無伺服器適合間歇性的端點流量，非同步推論則適合不需立即回應的佇列式請求處理。\n\n請參閱 SageMaker AI 推論部署選項指南 [https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model-options.html] 與批次轉換文件 [https://docs.aws.amazon.com/sagemaker/latest/dg/batch-transform.html]。",
+    "ai_summary": {
+      "key_points": "本題考點為 Amazon SageMaker AI 四種推論部署選項的選型比較。核心情境特徵：S3 數百萬筆離線資料、每日賽後定時批次執行一次、輸出寫回 S3、無即時互動需求、不執行時不付費。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "SageMaker real-time endpoint 專為持續性低延遲線上請求設計，會 24/7 運行計費，不適合每日僅跑一次的離線批次評分。"
+        },
+        {
+          "letter": "B",
+          "purpose": "SageMaker batch transform 專為 S3 離線大型資料集批次推論設計，作業結束即釋放運算資源且直接輸出至 S3，最具成本效益（正確）。"
+        },
+        {
+          "letter": "C",
+          "purpose": "SageMaker asynchronous endpoint 適用於單筆 payload 大（最高 1 GB）或處理時間長（最高 1 小時）的佇列式 API 請求，雖可縮減至 0，但仍屬端點呼叫模式而非最佳批次資料集方案。"
+        },
+        {
+          "letter": "D",
+          "purpose": "SageMaker serverless endpoint 適用於間歇性、難以預測的小型 API 流量，並不適合用來對數百萬筆 S3 記錄逐一發送推論請求。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 8,
+    "question_zh": "一家法律出版商的研究平台團隊使用 Amazon Bedrock Knowledge Bases 執行 RAG 助理。來源儲存庫每天晚上會接收一次受控的發布批次，該批次會在數小時內寫入數百個檔案。律師會在營業時間使用該助理，並需要來自穩定檢索索引的低延遲回應。團隊希望索引在隔天早上包含最新批次內容，同時避免每次寫入單一檔案就啟動多餘的重新整理作業。\n\n哪種編排方式能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "在夜間發布作業完成後排程執行一次知識庫重新整理，並將查詢處理與重新整理編排分離。",
+        "feedback_zh": "此方式與更新模式相符，因為來源變更是以可預測的批次形式到達。在批次完成後僅執行一次重新整理，可避免發布期間產生不必要的重新整理嘗試，並防止推論請求等待資料擷取完成。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "針對每一個來源檔案寫入事件都觸發知識庫重新整理，並允許夜間批次同時建立大量重新整理請求。",
+        "feedback_zh": "此方式是對尚未完成的部分批次活動做出反應，而非等待完整發布週期結束。這會在儲存庫仍在變動期間造成多餘的重新整理請求，無法在批次期間維持穩定的索引。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "在每次律師查詢請求內啟動知識庫重新整理，並延遲所有生成答案直到重新整理成功完成。",
+        "feedback_zh": "此方式將資料擷取與互動式推論緊密耦合，會大幅增加使用者的等待延遲。此外，即使多位使用者針對同一個未變動的批次發問，也會不斷重複執行重新整理作業。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "在夜間批次結束後更新 Bedrock 提示詞範本，並將知識庫重新整理週期排除在管線之外。",
+        "feedback_zh": "變更提示詞可以修改指令或輸出格式，但並不會更新檢索索引。知識庫仍必須經過擷取或同步步驟，才能讓新增、修改或刪除的內容反映在檢索結果中。"
+      }
+    ],
+    "explanation_zh": "在 RAG 系統中，檢索索引是獨立於提示詞與應用程式碼之外的維運成品。Amazon Bedrock Knowledge Bases 會擷取來源文件、進行分塊、建立嵌入向量，並更新背後的向量儲存庫，讓檢索能為模型回傳最新的上下文。\n\n當資料變更是以可預測的批次形式到達時，在發布作業完成後排程執行一次重新整理，通常是最適當的編排模式。這能避免每次檔案寫入或每次使用者查詢都觸發擷取的反模式，以免在來源儲存庫尚未更新完畢時浪費運算資源並造成不一致的行為。\n\n這裡關鍵的設計權衡在於「將索引維護與互動式推論解耦」。律師在營業時間可持續使用穩定的檢索索引獲得低延遲回應，而管線則在請求路徑之外完成知識庫重新整理，讓夜間批次的新內容於隔日生效。\n\nAmazon Bedrock 提供知識庫擷取作業 API（包含 StartIngestionJob），可由外部排程器或工作流程在來源更新就緒時呼叫。請參閱官方 AWS 文件 StartIngestionJob [https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_StartIngestionJob.html]。",
+    "ai_summary": {
+      "key_points": "本題考點為 Amazon Bedrock Knowledge Bases 的資料同步（ingestion）編排模式。核心需求是配合「每晚數小時批次發布數百檔案」的更新節奏，在隔日早上提供最新且穩定的索引，同時保持低延遲查詢並避免重複同步。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "於夜間批次發布完成後排程呼叫一次同步（如 StartIngestionJob），並與線上查詢路徑完全解耦，兼顧索引穩定、低延遲與零冗餘同步（正確）。"
+        },
+        {
+          "letter": "B",
+          "purpose": "依每個檔案寫入事件觸發同步（事件驅動）適合零星即時更新，但面對數百個檔案的夜間批次會引發大量冗餘與衝突的同步作業。"
+        },
+        {
+          "letter": "C",
+          "purpose": "將同步嵌入每次使用者查詢請求中會嚴重拖慢互動延遲並反覆執行無謂的索引更新，屬於典型反模式。"
+        },
+        {
+          "letter": "D",
+          "purpose": "更新 Bedrock 提示詞範本僅影響模型指令格式，不會將新文件寫入向量儲存庫，無法讓知識庫檢索到新內容。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 9,
+    "question_zh": "一家媒體後製工作室的 ML 團隊在 Amazon SageMaker AI 中，使用數百萬個小型影像檔案訓練電腦視覺模型。目前訓練作業採用預設的輸入行為從 Amazon S3 讀取資料。當團隊增加訓練執行個體數量時，GPU 使用率依然偏低，因為工作節點花費過多時間等待隨機檔案讀取。訓練程式碼預期使用檔案系統路徑（filesystem paths），且團隊可以使用需要 VPC 存取的儲存來源。\n\n哪個解決方案最能解決此儲存擴充性瓶頸？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "使用 Pipe mode 從現有的 S3 儲存貯體串流傳輸資料集。",
+        "feedback_zh": "Pipe mode 會從 Amazon S3 串流讀取資料，並能針對循序存取模式減少本機暫存時間。但本工作負載需要透過檔案系統路徑進行隨機檔案讀取，因此從 S3 串流並不符合此存取模式。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "加大 EBS 磁碟區容量並繼續使用 S3 File mode。",
+        "feedback_zh": "加大掛載的磁碟區適用於本機訓練儲存空間不足的情況。但本題描述的問題是跨工作節點的讀取輸送量與隨機存取擴充瓶頸，並非本機磁碟空間不足。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "將資料集移至 Amazon EFS 作為 SageMaker AI 訓練資料來源。",
+        "feedback_zh": "當資料已存放於 EFS 且作業於 VPC 內執行時，SageMaker AI 訓練作業確實可以使用 Amazon EFS。然而，針對極高輸送量與高 IOPS 的 ML 訓練存取模式，FSx for Lustre 是更合適的選擇。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "使用 Amazon FSx for Lustre 作為 SageMaker AI 訓練資料來源。",
+        "feedback_zh": "Amazon FSx for Lustre 專為需要檔案系統介面、高輸送量與低延遲的訓練工作負載而設計。SageMaker AI 支援將 FSx for Lustre 作為訓練資料來源，且 VPC 需求也與題目所述的條件相符。"
+      }
+    ],
+    "explanation_zh": "在大規模訓練中，即使增加運算資源，儲存路徑仍可能成為瓶頸。Amazon FSx for Lustre 專為高效能檔案工作負載而設計，當訓練作業需要具備檔案系統語意的低延遲、高輸送量存取時最常採用。\n\n預設的 S3 File mode 會在訓練前將資料從 Amazon S3 複製到本機儲存空間，對於超大型資料集或數百萬個小型檔案效率不佳。加大 EBS 容量解決的是本機磁碟空間耗盡的問題，並不會從根本上改變讀取模式，也無法提供共用的高效能檔案系統。\n\nAmazon EFS 適合一般的共用檔案存取，但在高輸送量導向的 ML 訓練工作負載中，FSx for Lustre 是更適合的 SageMaker AI 儲存選擇。Pipe mode 與 Fast File mode 雖能改善部分 S3 存取情境，但串流模式並不適合高度依賴檔案路徑隨機存取的訓練程式碼。請參閱 SageMaker AI 選擇訓練資料輸入模式與儲存來源指南 [https://docs.aws.amazon.com/sagemaker/latest/dg/model-access-training-data-best-practices.html] 與訓練儲存注意事項 [https://docs.aws.amazon.com/sagemaker/latest/dg/model-train-storage-tips-considerations.html]。",
+    "ai_summary": {
+      "key_points": "本題考點為 Amazon SageMaker AI 大規模分散式訓練的儲存效能最佳化。關鍵線索為「數百萬個小型影像檔」、「隨機檔案讀取導致 GPU 使用率低」、「程式碼需要檔案系統路徑（POSIX）」以及「可接受 VPC 存取」。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "S3 Pipe mode 透過 Linux 命名管線循序串流資料，適合循序讀取的大型資料集，不適合需要透過檔案路徑進行大量小檔隨機讀取的電腦視覺訓練。"
+        },
+        {
+          "letter": "B",
+          "purpose": "加大 EBS 磁碟區僅解決本機容量不足，仍受限於 S3 File mode 訓練前大量小檔下載與本機 I/O 擴充瓶頸。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Amazon EFS 提供受管 NFS 共用檔案系統，適合一般共用資料存取，但在大量小檔隨機讀取、極高 IOPS 與高輸送量分散式訓練上遠不如 FSx for Lustre。"
+        },
+        {
+          "letter": "D",
+          "purpose": "Amazon FSx for Lustre 提供高效能、亞毫秒延遲的 POSIX 檔案系統，可直接與 S3 連動並以極高輸送量與 IOPS 餵給多台 GPU 節點，徹底解決 I/O 瓶頸（正確）。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 10,
+    "question_zh": "一家保險理賠分析團隊在 Amazon S3 資料湖中儲存每月的 Parquet 理賠匯出檔。該團隊不需要立即轉換這些檔案，但必須探索結構描述（schema）變更、維持可供 Athena 查詢的資料表中繼資料，並在 ML 作業使用資料之前，針對完整性（completeness）與有效值範圍執行可重複的檢查。\n\n該團隊應該採取哪兩項行動？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "設定 AWS Glue crawler，以更新該 S3 前置詞（prefix）對應的 Glue Data Catalog 資料表與分割區。",
+        "feedback_zh": "此操作能自動探索結構描述，並更新儲存在 Amazon S3 中資料的資料表與分割區中繼資料。Athena 可將 Glue Data Catalog 作為中繼資料儲存庫，因此無須搬移來源檔案即可支援可查詢的資料探索。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "將理賠檔案儲存在 Amazon EMR 叢集的 HDFS 上，並在終止叢集前進行驗證。",
+        "feedback_zh": "Amazon EMR 上的 HDFS 適合用於分散式處理與暫存中繼資料，但其儲存生命週期與叢集綁定。此做法增加了不必要的叢集管理負擔，且無法為 S3 資料湖維護可供 Athena 存取的資料表中繼資料。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "為目錄資料表建立 AWS Glue Data Quality 規則集（ruleset），並在每次資料交付後執行。",
+        "feedback_zh": "此操作可對 Glue Data Catalog 所代表的資料集套用可重複使用的驗證規則。完整性與有效範圍檢查正是下游分析或 ML 訓練作業使用新交付資料前典型的資料品質把關機制。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "使用 Amazon Data Firehose 將檔案轉換為 Parquet，並將傳送失敗的記錄視為品質驗證結果。",
+        "feedback_zh": "Amazon Data Firehose 專為將串流資料受管傳送至 Amazon S3、Amazon Redshift 與 Amazon OpenSearch Service 等目的地而設計。雖然它支援格式轉換與 Lambda 轉換，但失敗傳送處理並不能取代針對既有批次資料集的品質規則驗證。"
+      },
+      {
+        "letter": "E",
+        "text_zh": "從 S3 檔案建立 Amazon QuickSight 資料集，並依賴資料準備步驟進行驗證。",
+        "feedback_zh": "QuickSight 資料準備僅能執行有限的變更，例如重新命名欄位、修改資料類型與新增計算欄位。它並不適合用於維護共用的資料湖中繼資料，也不適合在 ML 作業執行前強制執行可重複的資料品質規則。"
+      }
+    ],
+    "explanation_zh": "在資料湖驗證架構中，應將「中繼資料探索」與「資料品質檢查」兩個關注點分開處理。AWS Glue crawler 可探索 Amazon S3 中檔案的結構與格式並更新 Glue Data Catalog，讓 Athena 與其他分析工具擁有共享的資料集檢視；接著，AWS Glue Data Quality 可對已編目的資料表套用規則集，讓團隊在 ML 作業依賴資料之前檢查完整性與合理數值範圍等條件。\n\n這項設計避免了將驗證問題轉化成不必要的 ETL 或叢集管理負擔。QuickSight 適用於儀表板與輕量資料準備，但並非可重複 ML 資料品質把關的控制點。EMR 與 HDFS 雖能處理巨量資料，但 HDFS 並非 S3 資料湖的持久中繼資料層。Amazon Data Firehose 適合串流資料擷取與傳送，而非驗證已存在於 S3 的每月批次匯出檔。\n\n更多資訊請參閱 AWS Glue Data Quality 概觀 [https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html] 與 AWS Glue Data Quality 入門 [https://docs.aws.amazon.com/glue/latest/dg/data-quality-getting-started.html]。",
+    "ai_summary": {
+      "key_points": "本題考點為 S3 資料湖的無伺服器中繼資料管理與資料品質驗證。關鍵需求：不需立即轉換既有的每月 Parquet 檔、自動探索 schema 變更並支援 Athena 查詢，以及在 ML 訓練前對資料完整性與數值範圍執行可重複的品質檢查。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "AWS Glue Crawler 可自動掃描 S3 Parquet 檔以探索 schema 變更並更新 Glue Data Catalog，讓 Athena 立即查詢，無須搬移檔案（正確）。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Amazon EMR HDFS 是與叢集生命週期綁定的分散式暫存儲存，會增加不必要的叢集維運，且無法維護供 Athena 使用的 S3 目錄中繼資料。"
+        },
+        {
+          "letter": "C",
+          "purpose": "AWS Glue Data Quality 可直接針對 Glue Data Catalog 資料表定義與執行可重複的規則集（如完整性、值域檢查），作為 ML 管線前的品質閘門（正確）。"
+        },
+        {
+          "letter": "D",
+          "purpose": "Amazon Data Firehose 用於即時串流資料擷取與傳送，不適合驗證已靜態存放於 S3 的每月批次 Parquet 檔案。"
+        },
+        {
+          "letter": "E",
+          "purpose": "Amazon QuickSight 是 BI 視覺化工具，其資料準備功能僅供報表前輕量調整，不適合用來管理資料湖中繼資料與執行 ML 資料品質閘門。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 11,
+    "question_zh": "一家智慧電網公用事業公司的 ML 工程團隊在 Amazon ECS 上執行容器化推論 API。每次請求都會驗證電表讀數、呼叫 Amazon SageMaker AI 端點、將預測結果寫入 Amazon DynamoDB，並發布後續訊息至 Amazon SQS。Amazon CloudWatch 顯示間歇性高延遲，但彙總的端點指標無法顯示延遲是發生在推論前、推論中還是推論後。團隊需要以最少的程式碼變更，取得跨越所有下游呼叫的單一請求層級可視性。\n\n哪個解決方案能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "建立包含 ECS CPU、端點延遲、DynamoDB 容量與 SQS 佇列深度的 Amazon CloudWatch 儀表板，並檢視相關聯的指標。",
+        "feedback_zh": "CloudWatch 指標適合監控基礎架構健康狀態與服務層級趨勢。彙總指標雖然能看出延遲或錯誤上升，但無法指出是哪一個確切的下游區段拖慢了個別請求。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "為 SageMaker AI、DynamoDB 與 Amazon SQS 的管理事件建立 AWS CloudTrail 追蹤記錄，並檢閱失敗 API 呼叫的稽核記錄。",
+        "feedback_zh": "CloudTrail 用於記錄 API 活動以供稽核，特別是組態變更等管理動作。它並非設計用來顯示單一推論請求路徑中各個下游呼叫的耗時。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "為 ECS 服務、SageMaker AI 端點、DynamoDB 資料表與 SQS 佇列設定 AWS Config 規則，並檢視組態時間軸。",
+        "feedback_zh": "AWS Config 記錄資源組態及其隨時間的變更歷程，有助於合規性與變更追蹤，但無法提供跨應用程式相依服務的逐一請求延遲追蹤。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "使用 AWS X-Ray SDK 檢測推論 API、啟用 X-Ray 常駐程式（daemon）或服務整合，並授予工作角色（task role）傳送追蹤資料的權限。",
+        "feedback_zh": "此選項正確，因為 X-Ray 能在請求流經支援的 AWS 服務呼叫、HTTP 請求、資料庫呼叫與佇列呼叫時進行全程追蹤。SDK 只需有限的應用程式變更，並由工作角色提供發布追蹤資料的權限。"
+      }
+    ],
+    "explanation_zh": "當推論工作流程橫跨應用程式容器、模型端點、資料庫與佇列時，單靠彙總指標通常只能得知延遲升高，卻無法定位請求究竟把時間花在哪裡。AWS X-Ray 專為分散式追蹤（distributed tracing）而設計：應用程式 SDK 可擷取受支援的 AWS 服務呼叫、HTTP/HTTPS 請求、資料庫呼叫與佇列呼叫，並透過 X-Ray daemon 或 AWS 服務整合傳送追蹤區段（trace segments）。\n\nCloudWatch 在維運監控上依然重要，因為它為 SageMaker AI 端點與相關作業提供指標、日誌、儀表板與警示（例如 SageMaker AI 可發布日誌協助除錯元件行為，詳見 SageMaker AI 的 CloudWatch Logs [https://docs.aws.amazon.com/sagemaker/latest/dg/logging-cloudwatch.html]）。兩者的差異在於：CloudWatch 指標與日誌通常描述單一元件或事件串流，而分散式追蹤則是將單一請求路徑上的所有元件串聯起來。CloudTrail 與 AWS Config 雖然對稽核與組態歷史很有價值，但都不是請求追蹤工具，無法隔離延遲是發生在模型推論前、中或後。",
+    "ai_summary": {
+      "key_points": "本題考點為微服務與 ML 推論管線的分散式追蹤（Distributed Tracing）。核心情境為單一請求橫跨 ECS、SageMaker AI 端點、DynamoDB 與 SQS，需要精準定位個別請求在各下游區段的耗時瓶頸，且程式碼改動最少。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Amazon CloudWatch Dashboard 提供各服務的彙總指標與系統健康趨勢，但無法將同一個請求在不同服務間的耗時串聯對齊。"
+        },
+        {
+          "letter": "B",
+          "purpose": "AWS CloudTrail 用於安全稽核與記錄帳戶 API 管理／資料操作活動，不提供應用程式層級的請求延遲追蹤分析。"
+        },
+        {
+          "letter": "C",
+          "purpose": "AWS Config 用於記錄資源組態變更歷史與合規性評估，與效能延遲分析或請求追蹤無關。"
+        },
+        {
+          "letter": "D",
+          "purpose": "AWS X-Ray 專為端對端分散式追蹤設計，只需少量 SDK 檢測並搭配 X-Ray daemon 與 IAM task role 權限，即可視覺化單一請求在每個下游服務的延遲（正確）。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 12,
+    "question_zh": "一家醫療器材製造商的 ML 團隊正在為 XGBoost 分類器執行 Amazon SageMaker AI 自動模型調校（automatic model tuning）。團隊已經將驗證 AUC（validation AUC）設為目標指標並定義了超參數範圍。部分候選組態使用許多提升回合（boosting rounds），但在訓練初期就呈現不佳的驗證結果。每次訓練作業成本都很高，團隊希望調校流程能避免在不太可能超越最佳目標指標的試驗上耗費完整訓練時間。\n\n哪個解決方案能以最少浪費的訓練時間滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "將提早停止類型（early stopping type）設為 Auto，並維持驗證 AUC 作為調校目標。",
+        "feedback_zh": "此選項正確，因為 SageMaker AI 自動模型調校可使用自動提早停止（automatic early stopping）來中止不太可能產生更佳目標指標的訓練作業。維持驗證 AUC 作為目標可保留團隊既定的評選標準，同時減少在表現不佳試驗上浪費的時間。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "減少最大訓練作業數量，並在完成後比較 CloudWatch 指標。",
+        "feedback_zh": "此選項不正確，因為減少最大作業數只是縮減搜尋空間，並不會在訓練過程中識別表現不佳的試驗。在完成後檢閱 CloudWatch 指標也無法提供自動化機制來提前中止劣質訓練作業。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "將調校目標改為訓練準確率（training accuracy），並維持關閉提早停止功能。",
+        "feedback_zh": "此選項不正確，因為訓練準確率並非團隊用來評估模型品質的指標。維持關閉提早停止會讓每項試驗一路跑到正常結束，無法達成減少浪費訓練時間的目標。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "增加最大平行訓練作業數，並維持相同的超參數範圍。",
+        "feedback_zh": "此選項不正確，因為提高平行度雖然能讓整體調校作業更快結束，但並不會減少表現不佳試驗所耗費的訓練運算量。此做法反而會提高同時資源用量，且無法提早中止沒有潛力的訓練作業。"
+      }
+    ],
+    "explanation_zh": "Amazon SageMaker AI 自動模型調校會藉由啟動多個訓練作業並根據目標指標比較結果，來搜尋已設定的超參數範圍。在本情境中，團隊已經選擇驗證 AUC 作為目標，因此最佳化流程應繼續以驗證效能排名候選模型，而不是改回僅看訓練集的指標。\n\n當某次試驗不太可能超越目前的最佳目標指標，繼續執行只會消耗訓練時間卻難有回報時，啟用自動提早停止（Automatic early stopping）就是最合適的做法。其優勢在於調校作業仍能探索超參數空間，但 SageMaker AI 能在訓練途中主動中止看來沒有潛力的組態，大幅節省運算成本與時間。\n\n提高平行度只能縮短牆鐘時間（wall-clock time），無法減少劣質候選模型的總訓練運算量；減少最大作業數雖然可能壓低總成本，但只是盲目截斷搜尋，並未依據訓練進度來決定中止哪些試驗。更多資訊請參閱使用 SageMaker AI 執行自動模型調校 [https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning.html] 與超參數調校運作原理 [https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning-how-it-works.html]。",
+    "ai_summary": {
+      "key_points": "本題考點為 Amazon SageMaker AI Automatic Model Tuning（超參數調校）的提早停止（Early Stopping）機制。核心需求是在保留既定驗證目標指標（validation AUC）的前提下，自動中止訓練初期表現就不佳的高成本試驗，減少浪費的運算時間。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "將 EarlyStoppingType 設為 Auto 並維持 validation AUC 目標，SageMaker 會自動比對中間驗證指標並提早終止無望超越最佳結果的訓練作業（正確）。"
+        },
+        {
+          "letter": "B",
+          "purpose": "縮減最大訓練作業數只會限縮超參數搜尋空間，且事後看 CloudWatch 無法在訓練進行中動態止損。"
+        },
+        {
+          "letter": "C",
+          "purpose": "將目標改為 training accuracy 會偏離原本的驗證評估標準（且易導致過度擬合），關閉 early stopping 更無法節省浪費的訓練時間。"
+        },
+        {
+          "letter": "D",
+          "purpose": "增加平行作業數（MaxParallelTrainingJobs）僅能縮短總等待時間，但每筆表現不佳的作業仍會跑完全程，總運算成本與浪費時間不減反增。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 13,
+    "question_zh": "一家區域型外送平台的 ML 團隊正在為促銷資格模型準備訓練資料集。某個類別特徵面向（categorical facet）的其中一個值出現頻率遠高於其他值。初步檢查顯示，各個面向值的目標標籤比例大致相近。團隊希望使用受管的視覺化資料準備工作流程，並以最少的自訂程式碼來判斷是否需要進行資料平衡轉換。\n\nML 工程師應該採取哪項行動？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "針對 Feature Store 建立 Athena 查詢，並比較該面向的標籤平均值。",
+        "feedback_zh": "Athena 可查詢已編目或儲存以供分析的資料，而 SageMaker Feature Store 也能透過 S3 與 Glue Data Catalog 公開離線資料。然而，此操作聚焦於標籤平均值，而非針對樣本代表性不平衡的受管訓練前偏差檢查，且假設了本題並不需要的 Feature Store 工作流程。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "產生 SageMaker Data Wrangler 偏差報告（bias report），並檢視該面向的 DPL。",
+        "feedback_zh": "標籤比例差異（Difference in Proportions of Labels，DPL）適用於不同面向值之間的正／負結果比例有差異的情境。由於本資料集的目標標籤比例已經相近，此指標並未直接衡量題目所述的樣本代表性不平衡。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "執行 QuickSight 異常偵測（anomaly detection），並檢查該面向的主要貢獻者。",
+        "feedback_zh": "QuickSight 異常偵測是用來在商業儀表板中找出業務指標的異常變化與主要貢獻因素，並不適合當作衡量訓練前各面向值類別代表性的受管資料準備工作流程。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "產生 SageMaker Data Wrangler 偏差報告（bias report），並檢視該面向的類別不平衡（Class Imbalance，CI）。",
+        "feedback_zh": "此操作符合題目所述問題，因為 Class Imbalance 專門衡量某個面向值相較於其他值是否出現過度代表或代表不足的情況。SageMaker Data Wrangler 提供受管的資料準備與分析功能，可減少在選擇平衡轉換前撰寫自訂指標程式碼的需求。"
+      }
+    ],
+    "explanation_zh": "當問題是某個面向值（facet value）的資料筆數遠多於其他值時，對應的訓練前偏差概念是類別不平衡（Class Imbalance，CI）。此指標關注的是資料集中的樣本代表性，而非不同群組之間模型目標的正／負結果比例是否有差異。\n\n標籤比例差異（Difference in Proportions of Labels，DPL）回答的是另一個問題：不同面向值之間的標籤結果比例是否不同。在本情境中，各面向值的目標標籤比例已經相近，因此 DPL 並非決定是否要重新平衡訓練資料的最佳首要指標。\n\nAmazon SageMaker Data Wrangler 專為視覺化資料準備與分析而設計，包含在模型訓練前協助檢視資料品質與偏差的報告功能。在確認存在代表性不平衡後，團隊即可選用適當的「僅限訓練集」平衡技術，同時保持評估資料能反映真實生產環境的分布。\n\n更多資訊請參閱在 Amazon SageMaker Data Wrangler 中分析與視覺化資料 [https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-analyses.html] 與 SageMaker 衡量訓練前偏差指南 [https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-measure-data-bias.html]。",
+    "ai_summary": {
+      "key_points": "本題考點為訓練前偏差指標（CI vs. DPL）的區分，以及 Amazon SageMaker Data Wrangler 的視覺化偏差分析能力。關鍵線索：某類別面向的「樣本數量高度不均」，但各值的「目標標籤比例相近」，且需使用最少自訂程式碼的受管視覺化工具。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "使用 Athena 查詢 Feature Store 計算標籤平均值屬於手動 SQL 分析，不僅引入多餘的 Feature Store 架構，且關注的是標籤平均而非樣本數量的代表性不平衡。"
+        },
+        {
+          "letter": "B",
+          "purpose": "SageMaker Data Wrangler 的 DPL（Difference in Proportions of Labels）衡量不同群組間正負標籤結果比例的差異，但本題各群組標籤比例相近，無法反映樣本數不均。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Amazon QuickSight anomaly detection 用於商業 BI 儀表板的指標異動監控，並非 ML 訓練前偏差檢測與資料平衡準備工具。"
+        },
+        {
+          "letter": "D",
+          "purpose": "SageMaker Data Wrangler 的 Bias Report 可無程式碼視覺化計算 Class Imbalance（CI），專門量化不同面向值的樣本數量是否過度或不足代表，精準符合需求（正確）。"
+        }
+      ]
+    }
+  }
+]

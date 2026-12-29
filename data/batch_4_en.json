@@ -1,0 +1,497 @@
+[
+  {
+    "id": 40,
+    "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A museum digitization lab is fine-tuning a text generation model in Amazon SageMaker AI to create catalog descriptions from curator notes. Training metrics in MLflow and TensorBoard show that training loss keeps decreasing, but validation loss reaches its minimum halfway through training and then increases during later passes over the dataset. The lab wants to reduce overfitting without increasing training cost.\n\nWhich adjustment should the ML engineer make for the next training run?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Increase the epoch count or maximum training steps to keep reducing training loss.",
+        "is_correct": false,
+        "feedback": "This adjustment is incorrect because additional passes over the data are likely to worsen the observed overfitting pattern. Training loss alone is not the right signal when validation loss is already increasing."
+      },
+      {
+        "letter": "B",
+        "text": "Decrease the batch size while keeping the epoch count unchanged for the next run.",
+        "is_correct": false,
+        "feedback": "This adjustment is incorrect because a smaller batch size changes optimization behavior and can increase the number of updates per epoch. It does not directly stop training at the point where validation performance is best."
+      },
+      {
+        "letter": "C",
+        "text": "Reduce the epoch count or maximum training steps to stop near the lowest validation loss.",
+        "is_correct": true,
+        "feedback": "This adjustment is correct because the validation loss pattern indicates that the model begins to overfit after a certain point in training. Reducing epochs or training steps stops the run closer to the point where the model generalized best on validation data."
+      },
+      {
+        "letter": "D",
+        "text": "Increase the batch size while keeping the epoch count unchanged for the next run.",
+        "is_correct": false,
+        "feedback": "This adjustment is incorrect because batch size affects how many examples are used in each optimization update, but it does not directly address excessive training duration. Keeping the same epoch count would still expose the model to the same number of full passes over the dataset."
+      }
+    ],
+    "correct_answers": [
+      "C"
+    ],
+    "explanation": "When training loss decreases while validation loss increases, the model is fitting the training examples more closely but generalizing worse to unseen data. In that situation, the practical hyperparameter adjustment is to reduce the number of epochs or maximum training steps so training ends closer to the validation-loss minimum.\n\nEpoch count controls how many complete passes the model makes over the training dataset, while step count limits the number of optimizer updates. Both can act as training-duration controls, so lowering either one can reduce overfitting and also reduce training cost. Batch size is important for memory use, convergence behavior, and update stability, but changing batch size while leaving training duration unchanged is not the most direct fix for a model that has already trained too long.\n\nIn practice, teams often use MLflow or TensorBoard curves to identify the point where validation metrics stop improving, then update hyperparameters or add an early stopping strategy for future runs. For related AWS guidance on text generation fine-tuning hyperparameters such as epochCount, batchSize, and learningRate, see SageMaker text generation fine-tuning hyperparameters [https://docs.aws.amazon.com/sagemaker/latest/dg/autopilot-llms-finetuning-hyperparameters.html]."
+  },
+  {
+    "id": 41,
+    "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "An industrial robotics manufacturer's ML operations team runs a failure-prediction model on an Amazon SageMaker AI real-time endpoint. The application team already calculates nightly model-quality scores, such as recall and false-positive rate, after repair outcomes are available. The operations team wants a single dashboard that shows these delayed quality trends together with endpoint health indicators so engineers can investigate regressions after deployments.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Create a CloudTrail trail for SageMaker API calls and add management-event counts to an operations dashboard.",
+        "is_correct": false,
+        "feedback": "CloudTrail records API activity, such as who changed a resource and when the change occurred. Management-event counts do not represent model recall, false-positive rate, endpoint latency, or other runtime performance signals."
+      },
+      {
+        "letter": "B",
+        "text": "Publish delayed quality scores as CloudWatch custom metrics and graph them with SageMaker endpoint metrics.",
+        "is_correct": true,
+        "feedback": "This option combines application-specific model-quality measurements with SageMaker endpoint telemetry in the same monitoring view. CloudWatch supports dashboards for AWS service metrics and custom metrics, so the team can monitor both operational health and delayed quality signals."
+      },
+      {
+        "letter": "C",
+        "text": "Create AWS Config rules for SageMaker endpoint settings and use compliance status as the quality dashboard.",
+        "is_correct": false,
+        "feedback": "AWS Config is useful for recording configuration changes and evaluating resources against compliance rules. Compliance status does not show model-quality trends or endpoint performance metrics that engineers need for regression investigation."
+      },
+      {
+        "letter": "D",
+        "text": "Graph only SageMaker endpoint invocations, latency, errors, and utilization on a CloudWatch dashboard.",
+        "is_correct": false,
+        "feedback": "Built-in endpoint metrics are important for infrastructure and serving health. This option omits the delayed label-based quality scores, so it does not meet the requirement to monitor model-quality trends with endpoint health."
+      }
+    ],
+    "correct_answers": [
+      "B"
+    ],
+    "explanation": "Production ML monitoring usually needs more than infrastructure telemetry. CloudWatch dashboards can show SageMaker AI endpoint metrics such as traffic, latency, errors, and resource health, and they can also include custom metrics that an application publishes for workload-specific signals. In this scenario, the delayed repair outcomes are the source of model-quality measurements, so publishing those scores as custom metrics lets the team trend quality beside serving health in one operational view.\n\nCloudTrail and AWS Config answer different operational questions. CloudTrail helps audit API calls and account activity, while AWS Config tracks resource configuration and compliance over time. Those services can help during an investigation, but they are not the primary mechanism for graphing model recall or false-positive-rate trends. For more information, see CloudWatch dashboards overview [https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Dashboards.html] and SageMaker AI metrics in CloudWatch [https://docs.aws.amazon.com/sagemaker/latest/dg/monitoring-cloudwatch.html]."
+  },
+  {
+    "id": 42,
+    "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+    "type": "multi-select",
+    "select_count": 2,
+    "question": "A public transit agency's ML operations team runs a bus arrival delay model that receives route, stop, schedule, weather, and ridership features from several upstream systems. Recent deployments did not change the model code, but operators suspect that silent changes in the daily scoring data are affecting prediction quality. Ground-truth arrival outcomes are available only after operational reconciliation at the end of each week.\n\nWhich TWO actions should the team take to detect data distribution changes that can affect model performance?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Check incoming records for missing fields, malformed values, unseen categories, and range violations.",
+        "is_correct": true,
+        "feedback": "This action is correct because input data issues are often the earliest observable signs that the production population no longer resembles the data used to validate the model. Missing features, malformed values, new categories, and unexpected ranges can change how the model interprets requests before labels are available."
+      },
+      {
+        "letter": "B",
+        "text": "Review CloudTrail API activity for endpoint changes and alert on unusual configuration writes.",
+        "is_correct": false,
+        "feedback": "This action is incorrect because CloudTrail is designed to record API activity and support auditing of user, role, and service actions. It can help identify who changed an endpoint configuration, but it does not analyze feature values or prediction distributions."
+      },
+      {
+        "letter": "C",
+        "text": "Delay monitoring until labels arrive and evaluate only accuracy, precision, recall, and F1.",
+        "is_correct": false,
+        "feedback": "This action is incorrect because outcome metrics are important but are not sufficient for early drift detection when labels arrive late. Waiting for labels can allow distribution changes to affect production predictions for days before the team notices."
+      },
+      {
+        "letter": "D",
+        "text": "Enable KMS encryption on the scoring data and audit key usage events for abnormal access patterns.",
+        "is_correct": false,
+        "feedback": "This action is incorrect because AWS KMS helps protect data through encryption and access control. Encryption and key-use auditing do not measure whether the data values have shifted from the model's expected distribution."
+      },
+      {
+        "letter": "E",
+        "text": "Track prediction-score distributions over time and investigate sustained shifts from an accepted baseline.",
+        "is_correct": true,
+        "feedback": "This action is correct because the model output distribution is a useful production signal when ground truth is delayed. A sustained shift in prediction scores does not prove model failure by itself, but it can reveal changes in the input population or upstream processing that warrant investigation."
+      }
+    ],
+    "correct_answers": [
+      "A",
+      "E"
+    ],
+    "explanation": "Detecting distribution changes in production requires signals that are available before business outcomes or labels arrive. For tabular prediction systems, useful signals include input data checks, such as missing or malformed features, unexpected ranges, and unseen categories, plus prediction or score distribution monitoring that shows whether model outputs are moving away from a known baseline.\n\nNo single metric or threshold proves that every model is healthy. A shift in prediction scores might reflect seasonality, a legitimate change in ridership, or a broken upstream feed, so the monitoring system should trigger investigation rather than automatically assume retraining is required. Outcome metrics such as accuracy and F1 remain valuable after labels arrive, but they are lagging indicators in this scenario.\n\nCloudTrail and KMS solve different operational problems. CloudTrail helps audit API calls and configuration changes, while KMS helps encrypt and control access to data. These controls are important for operating secure ML systems, but they do not inspect the feature or output distributions that indicate data drift.\n\nAWS documentation describes these monitoring concepts in the context of SageMaker production monitoring, including comparing captured production data with baselines and surfacing drift-related results through reports and metrics. See Data quality monitoring [https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-data-quality.html] and the SageMaker Model Monitor overview [https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor.html] for related monitoring patterns."
+  },
+  {
+    "id": 43,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "An online learning provider's ML platform team is preparing training data for a course recommendation model. The raw inputs include clickstream JSON files in Amazon S3, course catalog Parquet files in Amazon S3, and instructor attributes exposed through a JDBC source. The team must merge the sources, compute session-level features with custom transformations, and run the preparation on a schedule without administering servers.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Create an Amazon QuickSight dataset to read the S3 and JDBC sources, add calculated fields for sessions, and use the analysis output as the training dataset.",
+        "is_correct": false,
+        "feedback": "QuickSight is primarily for analysis and visualization, and its data preparation capabilities are limited compared with an ETL job. It is not the right service for a scheduled custom data engineering pipeline that produces a reusable training dataset in Amazon S3."
+      },
+      {
+        "letter": "B",
+        "text": "Create an Amazon Data Firehose delivery stream with a Lambda transform to combine incoming records, buffer the data, and deliver the merged dataset to Amazon S3.",
+        "is_correct": false,
+        "feedback": "Amazon Data Firehose is designed for near-real-time delivery of streaming data to destinations such as Amazon S3, Amazon Redshift, and Amazon OpenSearch Service. It is not designed to read existing S3 files and a JDBC source, perform a batch join across those sources, and compute session-level features."
+      },
+      {
+        "letter": "C",
+        "text": "Create a scheduled AWS Glue ETL job in PySpark to read the S3 and JDBC sources, run the joins and session logic, and write the merged dataset to Amazon S3.",
+        "is_correct": true,
+        "feedback": "This option supports serverless ETL, scheduled execution, and custom code for transformations that go beyond simple visual preparation. AWS Glue jobs can use Apache Spark to process larger-than-memory datasets and write the prepared training data back to Amazon S3."
+      },
+      {
+        "letter": "D",
+        "text": "Create a SageMaker notebook with pandas to download the S3 and JDBC sources, run the joins and session logic, and upload the merged dataset to Amazon S3.",
+        "is_correct": false,
+        "feedback": "A pandas notebook can be useful for exploration or small datasets, but it depends on a single compute environment and local memory. The scenario requires a scheduled, larger-scale preparation workflow without server administration, which is a better fit for a managed Spark-based ETL job."
+      }
+    ],
+    "correct_answers": [
+      "C"
+    ],
+    "explanation": "AWS Glue ETL jobs are a practical fit when a training-data preparation task needs to combine multiple sources, apply custom transformations, and run repeatedly without managing a cluster. Glue jobs use a managed Apache Spark-based processing environment, so the engineer can express joins and feature logic in code while AWS handles the underlying infrastructure. The visual and code-based authoring paths are described in Authoring jobs in AWS Glue [https://docs.aws.amazon.com/glue/latest/dg/author-job-glue.html], and Glue programming abstractions for combining datasets are covered in AWS Glue DynamicFrame programming [https://docs.aws.amazon.com/glue/latest/dg/aws-glue-api-crawler-pyspark-extensions-dynamic-frame.html].\n\nThe important tradeoff is between interactive analysis, streaming delivery, and repeatable ETL. QuickSight can prepare data for dashboards, but it is not a scheduled feature engineering pipeline for ML training data. Amazon Data Firehose can transform and deliver streaming records, but it does not perform batch joins across existing files and JDBC sources. A pandas notebook gives flexibility, but a single notebook environment is a poor fit when the data exceeds local memory and the workflow must run reliably on a schedule."
+  },
+  {
+    "id": 44,
+    "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A clinical documentation vendor's AI platform team uses Amazon Bedrock to generate draft visit summaries. Engineers are testing several prompt templates that vary in system instructions, conversation history, and retrieved context length. The team wants to estimate the input-token cost impact before sending every candidate prompt to a foundation model. After deployment, the team also wants to compare actual token usage patterns in production.\n\nWhich solution will BEST meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use the Amazon Bedrock CountTokens API on candidate prompts, apply model token rates, and track token metrics in Amazon CloudWatch.",
+        "is_correct": true,
+        "feedback": "This approach estimates token usage for candidate requests without performing full inference, which helps avoid unnecessary model calls during prompt testing. CloudWatch token metrics can then help the team compare actual production usage patterns after deployment."
+      },
+      {
+        "letter": "B",
+        "text": "Deploy the prompt tests to Amazon SageMaker Serverless Inference, apply instance-hour pricing, and track API changes in AWS CloudTrail.",
+        "is_correct": false,
+        "feedback": "SageMaker Serverless Inference is a hosting option for SageMaker models, not a way to estimate Amazon Bedrock prompt token usage. CloudTrail records API activity for auditing, but it is not the primary tool for comparing token consumption or estimating FM inference charges."
+      },
+      {
+        "letter": "C",
+        "text": "Configure Amazon Bedrock Provisioned Throughput for every evaluated FM, apply Model Unit pricing, and track total spend in Cost Explorer.",
+        "is_correct": false,
+        "feedback": "Provisioned Throughput can be useful for steady high-volume workloads or required cases such as some customized model usage, but it is not the best way to estimate prompt token impact during testing. It adds fixed capacity cost and does not avoid unnecessary evaluations of candidate prompts."
+      },
+      {
+        "letter": "D",
+        "text": "Invoke each candidate prompt against the largest FM, apply average request latency, and track infrastructure metrics in Amazon CloudWatch.",
+        "is_correct": false,
+        "feedback": "Running full inference for every prompt candidate increases the cost that the team is trying to estimate and control. Latency and infrastructure metrics can help with performance monitoring, but they do not directly estimate token-based FM inference cost."
+      }
+    ],
+    "correct_answers": [
+      "A"
+    ],
+    "explanation": "For many foundation models, production inference cost is driven heavily by input and output tokens. Prompt text, conversation history, retrieved context, and response length all affect cost, so prompt changes should be evaluated as cost changes, not only quality changes. The Amazon Bedrock CountTokens API is useful because it lets an engineer estimate the token count of a request before running inference, which reduces waste during prompt iteration.\n\nAfter deployment, the team still needs operational visibility because actual output length and user behavior can differ from test assumptions. CloudWatch token metrics and cost attribution reports help connect application behavior to spend, while the Bedrock pricing model explains why token volume and model choice matter. See the Amazon Bedrock pricing [https://aws.amazon.com/bedrock/pricing/] page and the Amazon Bedrock cost management best practices [https://docs.aws.amazon.com/bedrock/latest/userguide/cost-mgmt-best-practices.html] documentation for the relevant cost management context."
+  },
+  {
+    "id": 45,
+    "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A legal research publisher's AI operations team uses Amazon Bedrock foundation models to summarize new court opinions for subscribers. After launch, the team needs continuous production visibility into inference traffic, response latency, token consumption, throttling, and errors so engineers can set alarms when the workload changes. The team does not need to score generated answers against a benchmark dataset for this requirement.\n\nWhich solution will meet these requirements with the LEAST operational overhead?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Run Amazon Bedrock model evaluation jobs for a prompt dataset and review quality, safety, and bias reports as release gates.",
+        "is_correct": false,
+        "feedback": "Amazon Bedrock evaluations are useful for measuring model behavior against datasets, including quality and safety-related metrics. They do not provide continuous production monitoring of latency, throttling, errors, and token consumption for live inference traffic."
+      },
+      {
+        "letter": "B",
+        "text": "Export generated responses to Amazon S3 and query them with Amazon Athena to estimate token totals and latency trends from logs each night.",
+        "is_correct": false,
+        "feedback": "Application logs in Amazon S3 can support offline analysis if the application records the needed data. This approach adds custom operational work and does not provide the managed, near-real-time monitoring and alarm capability required for live workload changes."
+      },
+      {
+        "letter": "C",
+        "text": "Record Amazon Bedrock API calls with AWS CloudTrail and enable CloudTrail Insights for unusual account management activity patterns.",
+        "is_correct": false,
+        "feedback": "CloudTrail is appropriate for auditing API activity and identifying unusual management activity patterns. It is not designed to provide operational inference metrics such as response latency, token usage, throttles, or runtime error rates."
+      },
+      {
+        "letter": "D",
+        "text": "Monitor Amazon Bedrock runtime metrics in Amazon CloudWatch for inference traffic, response latency, token usage, throttles, and errors.",
+        "is_correct": true,
+        "feedback": "Amazon Bedrock publishes runtime metrics that are suitable for monitoring live inference behavior. CloudWatch dashboards and alarms can track traffic, latency, token usage, throttling, and errors without requiring a custom metrics pipeline."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "For a production foundation model application, runtime monitoring and model evaluation answer different questions. CloudWatch runtime metrics help operators understand whether live inference is healthy, including traffic volume, latency, token consumption, throttling, and errors. This is the right fit when the requirement is continuous visibility and alarms rather than offline scoring of generated answers.\n\nAmazon Bedrock evaluations are still important, but they are primarily used to assess model or application behavior against prompt datasets, human judgments, automated metrics, or LLM-as-a-judge workflows. That makes evaluations useful for release validation, model comparison, safety checks, and regression testing, but not as the main mechanism for live operational alarms. CloudTrail complements these tools by recording API activity for audit and investigation, while custom S3 and Athena analysis can be useful later but usually has more delay and operational overhead than managed CloudWatch metrics.\n\nSee the Amazon Bedrock documentation for monitoring runtime metrics [https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html] and the overview of Amazon Bedrock evaluations [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html]."
+  },
+  {
+    "id": 46,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A subscription fitness app's analytics team is preparing profile and activity data for a churn model. A categorical feature named preferred_workout_type is missing for many members, and the team has only a limited amount of historical data. The missing values appear related to other profile attributes and signup behavior, so the team wants to preserve as many rows as possible while using those relationships during cleaning.\n\nWhich approach should the team use?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Replace the missing workout categories with the arithmetic mean calculated from the column values.",
+        "is_correct": false,
+        "feedback": "An unordered category such as a workout type does not have a meaningful arithmetic mean. This action would either fail during preprocessing or create an invalid representation of the feature."
+      },
+      {
+        "letter": "B",
+        "text": "Impute the missing workout categories with a model-based method trained from related profile features.",
+        "is_correct": true,
+        "feedback": "This approach preserves rows and uses relationships in the available data to estimate missing categorical values. Model-based imputation is appropriate when simple deletion would waste limited training data and the missing feature is not purely random."
+      },
+      {
+        "letter": "C",
+        "text": "Drop every record with a missing workout category to prevent model-based imputation errors.",
+        "is_correct": false,
+        "feedback": "Dropping rows is simple, but it conflicts with the need to preserve limited historical data. If missingness is related to signup behavior or profile attributes, complete-row deletion can also change the training distribution."
+      },
+      {
+        "letter": "D",
+        "text": "Impute the missing workout categories by averaging nearest numerical neighbors from KNN distances.",
+        "is_correct": false,
+        "feedback": "KNN imputation commonly averages values from similar rows, which fits numerical data better than unordered categories. The option does not provide a valid way to produce categorical values from the averaged neighbors."
+      }
+    ],
+    "correct_answers": [
+      "B"
+    ],
+    "explanation": "Missing-data cleaning should match the type of feature and the business constraint. KNN-style averaging is a common imputation idea for numerical values because an average has meaning for numbers, but unordered categories need a method that can predict or assign a category rather than compute a numeric mean.\n\nWhen many rows contain missing categorical values and those missing values are related to other fields, a model-based imputation approach can preserve data while using signals from related features. This approach is more complex than dropping rows or using a simple constant, but it is often the better tradeoff when the dataset is small and the missingness is informative. Amazon SageMaker Data Wrangler and SageMaker Canvas include practical cleaning workflows for handling missing values and reviewing data quality, as described in SageMaker Data Wrangler transforms [https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-transform.html] and Prepare data in SageMaker Canvas [https://docs.aws.amazon.com/sagemaker/latest/dg/canvas-prepare-data.html]."
+  },
+  {
+    "id": 47,
+    "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A pharmaceutical safety team is evaluating a generative AI application that drafts adverse event summaries from case notes. The team has reference summaries written by subject matter experts. Valid model outputs often use different wording from the references, but the evaluation should reward outputs that preserve the same meaning.\n\nWhich evaluation approach will best meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Evaluate generated responses with BERTScore against the SME reference responses.",
+        "is_correct": true,
+        "feedback": "BERTScore compares generated text with reference text by using contextual embeddings and semantic similarity. This approach is less sensitive to synonyms and paraphrasing than metrics that rely on exact word overlap."
+      },
+      {
+        "letter": "B",
+        "text": "Evaluate generated responses with ROUGE-L against the SME reference responses.",
+        "is_correct": false,
+        "feedback": "ROUGE-L uses the longest common subsequence to evaluate overlap and ordering between generated and reference text. It is still based on shared lexical sequences, so it is not the best fit when preserving meaning with different wording is the main goal."
+      },
+      {
+        "letter": "C",
+        "text": "Evaluate generated responses with ROUGE-2 against the SME reference responses.",
+        "is_correct": false,
+        "feedback": "ROUGE-2 measures overlap of bigrams between generated text and reference text. This can be useful for some summarization checks, but it can penalize acceptable paraphrases that do not share the same two-word sequences."
+      },
+      {
+        "letter": "D",
+        "text": "Evaluate generated responses with exact-match scoring against the SME reference responses.",
+        "is_correct": false,
+        "feedback": "Exact-match scoring requires the generated response to match the reference text precisely. This is too strict for natural language generation tasks where multiple semantically valid summaries can use different wording."
+      }
+    ],
+    "correct_answers": [
+      "A"
+    ],
+    "explanation": "For content quality validation in generative AI, the metric should match the evaluation goal. BERTScore is designed to compare a candidate response with a reference response by using contextual embeddings, so it can capture semantic similarity even when the wording differs. That makes it a better choice when SMEs care about whether the generated summary preserves the intended meaning rather than whether it repeats the same words.\n\nROUGE metrics are useful and interpretable for many summarization tasks, but they are based on overlapping units such as words, n-grams, or subsequences. ROUGE-2 focuses on bigram overlap, and ROUGE-L focuses on the longest common subsequence. These metrics can under-score a valid paraphrase because the surface text differs from the reference.\n\nAmazon Bedrock model evaluation supports evaluating model behavior with prompt datasets and quality-related metrics, and it can be used as part of a broader evaluation workflow for foundation model applications. For more information, see Overview of Amazon Bedrock evaluations [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html] and Model evaluation metrics [https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-metrics.html]."
+  },
+  {
+    "id": 48,
+    "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A regional grocery delivery platform's ML operations team uses AWS CodePipeline to build a Python inference service, create a Docker image, and run Amazon Inspector vulnerability checks before deployment. A proposed implementation stores an IAM user's access key in repository secrets so the scan step can call AWS APIs. The security team requires the automated scans to continue, but the pipeline must not use long-lived AWS credentials and must follow least privilege.\n\nHow should the ML engineer provide AWS access to the vulnerability scanning step?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Attach AdministratorAccess to the pipeline role and rely on pipeline logs to audit the scan calls.",
+        "is_correct": false,
+        "feedback": "This approach removes repository-stored credentials, but it grants far more access than the scan step needs. Auditing with logs does not compensate for violating least privilege in a CI/CD pipeline."
+      },
+      {
+        "letter": "B",
+        "text": "Store an IAM user's access key in AWS Secrets Manager and inject the secret into the scan command.",
+        "is_correct": false,
+        "feedback": "This approach protects the secret better than storing it in source control, but it still relies on long-lived IAM user credentials. The requirement is to avoid long-lived AWS credentials in the pipeline, so an assumed service role is the better pattern."
+      },
+      {
+        "letter": "C",
+        "text": "Run the scan from a developer workstation that uses an IAM user's access keys outside the pipeline.",
+        "is_correct": false,
+        "feedback": "This approach moves the vulnerability check out of the automated release workflow. It also continues to depend on IAM user access keys, which does not meet the requirement to avoid long-lived credentials."
+      },
+      {
+        "letter": "D",
+        "text": "Use a least-privilege pipeline or build service role for the Amazon Inspector scan step.",
+        "is_correct": true,
+        "feedback": "This approach uses AWS service roles instead of long-lived access keys. The role can be scoped to the permissions needed for the scan step and related artifacts, which supports least privilege while keeping the scan automated."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "For AWS CI/CD workloads, the preferred security model is to let the pipeline or build service assume an IAM role that grants only the permissions required for the task. In this scenario, the vulnerability scan needs controlled access to Amazon Inspector and the relevant pipeline or image artifacts, not broad account access and not a static IAM user's access key.\n\nAmazon Inspector can be integrated into CI/CD workflows to scan artifacts and container images, and AWS CodePipeline also provides an Amazon Inspector scan action for managed pipeline-based scanning. The important security judgment is that the scanner should receive credentials through the AWS execution environment, such as a service role, rather than through repository secrets, build scripts, or developer workstations.\n\nStoring an access key in a secret store is better than hard-coding it, but it is still a long-lived credential that must be rotated and protected. Granting administrator access is an anti-pattern because it increases blast radius, and manual workstation scanning weakens the release gate. Use least privilege permissions and automated scanning so the release process remains both secure and repeatable. See Integrating Amazon Inspector scans into CI/CD pipelines [https://docs.aws.amazon.com/inspector/latest/user/scanning-cicd.html] and the CodePipeline Amazon Inspector scan action reference [https://docs.aws.amazon.com/codepipeline/latest/userguide/action-reference-InspectorScan.html]."
+  },
+  {
+    "id": 49,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multi-select",
+    "select_count": 2,
+    "question": "A marine insurance analytics team is preparing a supervised training dataset from claim photos and adjuster notes. Human annotators assign damage categories and severity labels. The ML engineer must improve the integrity of the labeled dataset before training and reduce the risk that the model learns inconsistent or incorrect labels.\n\nWhich actions should the ML engineer take? (Select TWO.)",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Create annotation instructions with examples and edge-case rules before labeling new records.",
+        "is_correct": true,
+        "feedback": "Clear annotation guidance reduces guesswork and makes labels more consistent across annotators. Examples and edge-case rules help workers apply the same decision criteria when claim evidence is ambiguous."
+      },
+      {
+        "letter": "B",
+        "text": "Train immediately on the first completed labels and use validation accuracy to find bad records.",
+        "is_correct": false,
+        "feedback": "Training first can hide data quality problems because incorrect labels may appear as model errors rather than dataset defects. Label validation should happen before training so the model does not learn avoidable mistakes."
+      },
+      {
+        "letter": "C",
+        "text": "Use Amazon Bedrock Guardrails as a substitute for label review and skip reviewing the labeled dataset.",
+        "is_correct": false,
+        "feedback": "Amazon Bedrock Guardrails can help evaluate or filter generative AI inputs and responses, and they can also be applied to text independently of model invocation. Guardrails do not replace supervised training-label validation, annotator agreement checks, or adjudication of disputed claim labels."
+      },
+      {
+        "letter": "D",
+        "text": "Delete records from underrepresented classes whenever annotators disagree about a label.",
+        "is_correct": false,
+        "feedback": "Removing records only because they are difficult can distort the class distribution and may increase bias or class imbalance. Disagreements should be reviewed and resolved rather than automatically discarded."
+      },
+      {
+        "letter": "E",
+        "text": "Assign overlapping reviews to sampled items and adjudicate disagreements before training.",
+        "is_correct": true,
+        "feedback": "Multiple reviews make it possible to compare annotator agreement and identify labels that need correction. Adjudicating disagreements before training helps prevent inconsistent examples from becoming training signal."
+      }
+    ],
+    "correct_answers": [
+      "A",
+      "E"
+    ],
+    "explanation": "Training-data integrity is not only about file format. For supervised learning, the labels themselves must be semantically trustworthy, so the team should use clear annotation guidelines, examples, and a review process that can detect inconsistent labeling before model training begins.\n\nOverlapping review and adjudication trade additional cost and time for higher label quality. This is especially useful for ambiguous examples, low-confidence labels, or labels with business consequences. Training on the first completed labels is an anti-pattern because the model can learn bad labels, and later validation metrics may not clearly identify whether the root cause is model behavior or poor data. Amazon Bedrock Guardrails can help evaluate and filter generative AI inputs and outputs, including by using ApplyGuardrail independently of model invocation, but guardrails are not a substitute for validating human-provided supervised labels. AWS documentation discusses label verification and adjustment concepts in Label verification and adjustment [https://docs.aws.amazon.com/sagemaker/latest/dg/sms-verification-data.html], guardrail behavior in Amazon Bedrock Guardrails [https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html], and independent guardrail checks in Use the ApplyGuardrail API [https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-use-independent-api.html]."
+  },
+  {
+    "id": 50,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A renewable energy operator's ML team is preparing turbine telemetry for a failure-risk classifier in Amazon SageMaker Data Wrangler. One input column is an ISO 8601 event_time value. Historical failures show recurring calendar and shift-related patterns, but the training algorithm expects numeric or categorical features rather than raw timestamp strings.\n\nWhich feature engineering approach should the ML engineer use?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Remove event_time from the dataset, then rely on remaining telemetry values during training.",
+        "is_correct": false,
+        "feedback": "This approach avoids passing an unsupported raw timestamp string to the algorithm. However, it discards potentially useful signal about recurring calendar or operational patterns."
+      },
+      {
+        "letter": "B",
+        "text": "Convert event_time to Unix epoch seconds, then standardize the single numeric timestamp column.",
+        "is_correct": false,
+        "feedback": "This approach makes the timestamp numeric, but it treats time as one continuous value. That representation can hide recurring patterns such as shifts, weekdays, or daily operating cycles."
+      },
+      {
+        "letter": "C",
+        "text": "Derive calendar fields such as hour and weekday from event_time, then encode those fields for training.",
+        "is_correct": true,
+        "feedback": "This approach turns a raw timestamp into features that represent recurring operational patterns the model can learn. Encoding the derived fields makes the values suitable for algorithms that expect numeric or categorical inputs."
+      },
+      {
+        "letter": "D",
+        "text": "Hash the full event_time string into buckets, then use the bucket ID as a categorical feature.",
+        "is_correct": false,
+        "feedback": "This approach converts the timestamp string into a categorical value, but the buckets do not preserve meaningful calendar relationships. Hashing full timestamps can also create sparse, arbitrary categories that generalize poorly."
+      }
+    ],
+    "correct_answers": [
+      "C"
+    ],
+    "explanation": "Feature engineering is the process of using knowledge of the data and the model to create more useful input features. A raw timestamp string is usually not a useful model feature by itself because many algorithms cannot interpret the date format or infer recurring business patterns from it.\n\nSplitting the timestamp into derived fields such as hour, weekday, month, or shift can expose patterns that repeat over time. The exact fields should match the operational behavior being modeled, then the fields should be encoded in a way the training algorithm can consume.\n\nConverting the timestamp to epoch seconds and standardizing it may be appropriate when the absolute passage of time is the important signal. It is less suitable when the important signal is periodic, because a continuous timestamp does not naturally represent recurring daily or weekly cycles. Dropping the field loses signal, and hashing the full timestamp tends to obscure useful relationships rather than express them.\n\nAmazon SageMaker Data Wrangler is used for preparing and transforming ML datasets, including creating transformed features before training. For related SageMaker documentation, see Prepare ML data with Amazon SageMaker Data Wrangler [https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler.html]."
+  },
+  {
+    "id": 51,
+    "domain": "Content Domain 3: Deployment and Orchestration of ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A city planning department's AI engineering team maintains an Amazon Bedrock application that answers zoning questions by using a knowledge base. The source documents change every night. The team needs an automated release test that confirms updated documents are reflected in retrieval and that answer quality has not regressed before the refreshed application is released.\n\nWhich approach should the team implement?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Run token counting on common prompts, reduce the response length, and release after estimated cost decreases.",
+        "is_correct": false,
+        "feedback": "Token counting is useful for cost estimation and can support price-to-performance decisions. However, lower token usage does not prove that the knowledge base is current or that retrieved context and generated answers remain accurate."
+      },
+      {
+        "letter": "B",
+        "text": "Publish a new prompt version, compare sample responses manually, and release after reviewers approve the wording.",
+        "is_correct": false,
+        "feedback": "Prompt versioning and manual review can help manage prompt changes, but they do not ensure that new, changed, or deleted source documents were processed into the retrieval index. This approach also relies on ad hoc review rather than a repeatable RAG evaluation set."
+      },
+      {
+        "letter": "C",
+        "text": "Deploy the refreshed application first, collect user feedback, and roll back if zoning answers are disputed.",
+        "is_correct": false,
+        "feedback": "Releasing first and relying on user complaints is an anti-pattern for regression testing. This approach can expose users to stale or low-quality answers before the team validates retrieval and answer behavior."
+      },
+      {
+        "letter": "D",
+        "text": "Confirm knowledge base ingestion completes, then run a fixed retrieve-and-generate RAG evaluation before release.",
+        "is_correct": true,
+        "feedback": "This approach keeps the retrieval index synchronized with changed source documents and treats ingestion completion as a prerequisite for testing. A retrieve-and-generate RAG evaluation exercises both the retrieved context and the final answer quality before the refreshed application is promoted."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "For a RAG-style application, the testing framework must validate both the retrieval layer and the generated answer. When source documents change, the knowledge base index must be synchronized, and the release process should wait for ingestion to finish before evaluating results.\n\nA practical workflow is to start an ingestion job, check that the job completed successfully, and then run a stable retrieve-and-generate RAG evaluation dataset that covers normal questions, edge cases, and important business scenarios. For a zoning assistant, that dataset should include prompts whose correct answers depend on recently changed ordinances, plus prompts that should continue to retrieve older but still valid documents.\n\nPrompt management, token counting, and human review can all be useful in the right context, but each addresses a different part of the system. Prompt versions manage reusable prompt artifacts, token counting estimates inference cost, and manual review can provide subjective judgment, but none of those steps by itself confirms that the vector index is current and that generated answers still meet quality thresholds.\n\nAmazon Bedrock supports evaluation workflows for assessing model and RAG application behavior, as described in Amazon Bedrock evaluations [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html]. Prompt artifacts can also be versioned and tested with Amazon Bedrock Prompt management, as described in Prompt management in Amazon Bedrock [https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html]."
+  },
+  {
+    "id": 52,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A mortgage servicing firm's ML team is creating JSONL prompt-completion records from historical support emails to fine-tune a generative AI model. The emails include customer names, addresses, and account numbers in both prompts and completions. Security policy prohibits sensitive values from becoming part of the training dataset. The team will use separate runtime safeguards after deployment.\n\nWhich approach should the ML engineer use during data preparation?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Encrypt the JSONL dataset in Amazon S3 with SSE-KMS and use the original prompt-completion text directly for fine-tuning.",
+        "is_correct": false,
+        "feedback": "SSE-KMS protects objects at rest in Amazon S3, but encryption does not remove sensitive values from the text that the training job reads. The model could still learn or reproduce sensitive content if the original records are used for fine-tuning."
+      },
+      {
+        "letter": "B",
+        "text": "Remove duplicate and malformed JSONL records during curation and preserve sensitive values to improve domain fidelity.",
+        "is_correct": false,
+        "feedback": "Removing malformed or duplicate records is a useful training-data integrity step, but the approach leaves prohibited sensitive values in the dataset. Domain fidelity does not justify training on values that policy requires the team to anonymize or redact."
+      },
+      {
+        "letter": "C",
+        "text": "Preprocess the JSONL dataset to validate records and replace sensitive values with anonymized placeholders before fine-tuning.",
+        "is_correct": true,
+        "feedback": "This approach prevents sensitive values from being learned from the fine-tuning dataset. Data preparation should include format validation, prompt-completion quality checks, and screening or anonymization of sensitive content before training begins."
+      },
+      {
+        "letter": "D",
+        "text": "Configure Bedrock Guardrails for the deployed application and keep the original prompt-completion text in the fine-tuning dataset.",
+        "is_correct": false,
+        "feedback": "Runtime guardrails help enforce policy during application requests and responses. Runtime safeguards do not clean the training dataset and do not prevent sensitive values from being included in fine-tuning records."
+      }
+    ],
+    "correct_answers": [
+      "C"
+    ],
+    "explanation": "For fine-tuning and other supervised training workflows, sensitive content should be handled as part of training-data integrity, not only as a runtime policy problem. A good preparation pipeline validates required fields, checks that prompt-completion pairs are useful and consistent, removes bad records, and masks, redacts, or anonymizes sensitive values before the curated dataset is used for training.\n\nEncryption with AWS KMS is important for protecting data at rest, but encryption preserves the original plaintext for authorized processing. If a training job reads records that still contain account numbers or addresses, the model can learn from those values. Runtime controls such as Amazon Bedrock Guardrails are valuable for deployed applications, but evaluation and runtime safeguards do not replace cleaning the dataset before fine-tuning.\n\nA practical implementation can use preprocessing code or managed data preparation features that detect PII and apply masking or removal before outputting the curated dataset. For examples of AWS capabilities in this area, see Amazon Comprehend PII overview [https://docs.aws.amazon.com/comprehend/latest/dg/pii.html], AWS Glue Detect PII transform [https://docs.aws.amazon.com/glue/latest/dg/detect-PII.html], and Amazon Bedrock Guardrails sensitive information filters [https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html]."
+  }
+]

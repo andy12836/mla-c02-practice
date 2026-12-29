@@ -1,0 +1,504 @@
+[
+  {
+    "id": 1,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multi-select",
+    "select_count": 2,
+    "question": "A mobile game studio's personalization team receives player events from match servers throughout the day. The team wants a managed feature repository that several models can reuse. The game API must retrieve the latest per-player feature values when it decides which in-game offer to show during an active match.\n\nWhich TWO actions will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Maintain one S3 feature dataset per model, and use AWS Glue crawlers to publish schemas.",
+        "is_correct": false,
+        "feedback": "AWS Glue crawlers can discover schemas and populate the AWS Glue Data Catalog for data in Amazon S3. This action does not provide a managed online feature repository or a low-latency record lookup path for the game API."
+      },
+      {
+        "letter": "B",
+        "text": "Query the offline S3 store with Athena from the game API for every in-match offer decision.",
+        "is_correct": false,
+        "feedback": "The offline store is useful for batch access and historical training datasets through S3-compatible analytics tools. Athena queries are not the right serving mechanism for retrieving current feature values during every API request."
+      },
+      {
+        "letter": "C",
+        "text": "Ingest updates with PutRecord, and retrieve current feature records with GetRecord at serving time.",
+        "is_correct": true,
+        "feedback": "PutRecord and GetRecord are the Feature Store APIs used for streaming writes and reads of feature records. This action fits a serving path that needs current values during an active user interaction."
+      },
+      {
+        "letter": "D",
+        "text": "Deliver events to Amazon Data Firehose, and run Spark consumers that read directly from Firehose.",
+        "is_correct": false,
+        "feedback": "Amazon Data Firehose is a managed delivery service for destinations such as Amazon S3, Amazon Redshift, and Amazon OpenSearch Service. It is not a Feature Store serving interface, and Spark or KCL consumers do not read directly from Firehose."
+      },
+      {
+        "letter": "E",
+        "text": "Enable the online store on a SageMaker Feature Store feature group for player feature records.",
+        "is_correct": true,
+        "feedback": "This action supports low-latency access to current feature values for serving use cases. A feature group also gives the team a managed place to organize and reuse feature definitions across models."
+      }
+    ],
+    "correct_answers": [
+      "C",
+      "E"
+    ],
+    "explanation": "SageMaker Feature Store is designed to manage, share, and serve features instead of leaving each model team to maintain separate feature files. A feature group can be configured with an online store for low-latency access to current feature records and an offline store for historical analysis and training data. For the serving requirement in this scenario, the online store and the PutRecord and GetRecord APIs are the appropriate fit.\n\nThe offline store is valuable when data scientists need batch access through Amazon S3 based tools such as Athena, but it is not the right path for every real-time application request. Amazon Data Firehose, AWS Glue, and Athena can all be useful in data pipelines, but they do not replace Feature Store's managed feature serving capability. For more information, see Amazon SageMaker AI Feature Store [https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store.html], Feature Store storage configurations [https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store-storage-configurations.html], and Ingest data into Feature Store [https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store-ingest-data.html]."
+  },
+  {
+    "id": 2,
+    "domain": "Content Domain 3: Deployment and Orchestration of ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A precision agriculture software team's ML engineers trained a TensorFlow image classifier in Amazon SageMaker AI. The model uses common TensorFlow operations and does not require extra operating system packages or a custom serving protocol. The team needs to deploy the model to a SageMaker AI real-time endpoint through a repeatable release process while minimizing container maintenance.\n\nWhich action should the team take?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use a SageMaker AI pre-built TensorFlow inference image and package the model artifacts with an entry script.",
+        "is_correct": true,
+        "feedback": "This approach uses a managed framework container that already includes the common TensorFlow serving and SageMaker integration components. The team can keep the release process repeatable by versioning the model artifacts and deployment configuration without maintaining a custom base image."
+      },
+      {
+        "letter": "B",
+        "text": "Build an Ubuntu-based Docker image with TensorFlow and a custom web server, then publish the image to Amazon ECR.",
+        "is_correct": false,
+        "feedback": "Building a full custom container can work when a workload needs custom dependencies or a custom serving stack. In this scenario, that approach adds unnecessary build, patching, and runtime maintenance for a standard TensorFlow workload."
+      },
+      {
+        "letter": "C",
+        "text": "Import the TensorFlow model into Amazon Bedrock Custom Model Import and invoke it through Bedrock APIs.",
+        "is_correct": false,
+        "feedback": "Amazon Bedrock Custom Model Import is intended for supported custom foundation model use cases in Bedrock. The workload is a TensorFlow image classifier that needs a SageMaker AI real-time endpoint, so this does not match the deployment target."
+      },
+      {
+        "letter": "D",
+        "text": "Deploy the model on a SageMaker AI multi-container endpoint with separate TensorFlow and routing containers.",
+        "is_correct": false,
+        "feedback": "A multi-container endpoint is useful when a deployment needs multiple containers, such as different frameworks or separate components. The scenario describes one standard TensorFlow model, so adding multiple containers increases complexity without addressing a stated need."
+      }
+    ],
+    "correct_answers": [
+      "A"
+    ],
+    "explanation": "For containerized ML workloads on SageMaker AI, the practical decision is usually whether to use a pre-built framework image, extend an existing image, or build a fully custom image. When a model uses a common framework and does not need nonstandard libraries or a custom serving protocol, a pre-built framework inference image reduces operational overhead because AWS maintains the framework container integration and expected runtime behavior.\n\nExtending or building a custom image is valuable when the workload needs extra native dependencies, specialized preprocessing inside the container, or a serving stack that the pre-built image does not provide. Starting from a generic operating system image and writing the server layer is an anti-pattern for a routine TensorFlow deployment because it shifts security patching, dependency compatibility, and serving behavior onto the ML team without a clear benefit. Multi-container endpoints solve a different problem, isolating multiple containers behind one endpoint, and Bedrock Custom Model Import is not the normal path for hosting a standard TensorFlow classifier on a SageMaker AI real-time endpoint. For more information, see SageMaker AI container overview and decision guidance [https://docs.aws.amazon.com/sagemaker/latest/dg/docker-containers.html] and SageMaker AI pre-built Docker images [https://docs.aws.amazon.com/sagemaker/latest/dg/docker-containers-prebuilt.html]."
+  },
+  {
+    "id": 3,
+    "domain": "Content Domain 3: Deployment and Orchestration of ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A freight railroad's operations automation team is building a generative AI assistant for dispatchers. The assistant must answer questions from internal operating manuals and must also submit a dispatch-review request by using an existing AWS Lambda function when a dispatcher asks for an exception review. The assistant should choose whether to retrieve manual content, call the function, or ask for missing request details, with the least custom orchestration code.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Call RetrieveAndGenerate from the application, then invoke the Lambda function for every dispatcher request after the generated response is returned.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because RetrieveAndGenerate supports retrieval-augmented responses, but it does not by itself orchestrate conditional tool use. Invoking the Lambda function for every request would add unnecessary actions and would not handle missing request details appropriately."
+      },
+      {
+        "letter": "B",
+        "text": "Build the assistant with Amazon Bedrock AgentCore, expose the Lambda function as a Gateway tool, and connect the knowledge base for retrieval.",
+        "is_correct": true,
+        "feedback": "This option is correct because Amazon Bedrock AgentCore can expose tools to an agent through AgentCore Gateway and can support retrieval from knowledge sources. Tool descriptions and parameter schemas help the foundation model decide when to call the tool and what details are required."
+      },
+      {
+        "letter": "C",
+        "text": "Query a vector store from a custom Lambda function, append matching passages to the prompt, and route every request through that function.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because a custom retrieval function can implement RAG, but it requires the team to build more orchestration logic. The requirement asks for the least custom orchestration code while also supporting retrieval, tool invocation, and missing-parameter handling."
+      },
+      {
+        "letter": "D",
+        "text": "Store the manuals as Bedrock prompt versions, add dispatch-field variables, and invoke the model with the latest approved prompt version.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because Prompt Management is useful for reusable and versioned prompts, including prompts with variables. It is not a retrieval pipeline for keeping a searchable document corpus available to the model."
+      }
+    ],
+    "correct_answers": [
+      "B"
+    ],
+    "explanation": "Amazon Bedrock Knowledge Bases provide managed retrieval-augmented generation for use cases such as answering questions from internal manuals, runbooks, or policy documents. The knowledge base handles the retrieval side of the pipeline by using indexed document content to provide relevant context to the foundation model.\n\nWhen the workflow must also perform actions, such as calling an existing Lambda function, Amazon Bedrock AgentCore is the appropriate current pattern for new agent development. AgentCore can expose tools through AgentCore Gateway and use tool descriptions and schemas so the model can decide whether to retrieve context, invoke a tool, or ask the user for missing information. This matches the operational need without forcing the application team to write all routing logic itself.\n\nRetrieveAndGenerate is appropriate when an application needs a direct RAG response, but it is not a complete tool-orchestration pattern. Prompt versions help standardize reusable prompts, and a custom vector-search Lambda can work, but those approaches either omit retrieval management or increase custom orchestration effort. For more information, see Overview of Amazon Bedrock Knowledge Bases [https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html] and Retrieve from knowledge bases [https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-retrieval.html]."
+  },
+  {
+    "id": 4,
+    "domain": "Content Domain 3: Deployment and Orchestration of ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A municipal tax office's automation team uses Amazon Bedrock Knowledge Bases for a RAG assistant that answers employee questions about current tax filing rules. The source S3 bucket also contains old draft procedures, scanned payment receipts, and legacy training slide decks. The assistant sometimes retrieves unrelated passages, and the team wants to reduce embedding and vector store costs without reducing answer coverage for the current rules.\n\nWhich solution will meet these requirements with the LEAST operational overhead?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Increase the retrieved result count for each query and retain the full document source.",
+        "is_correct": false,
+        "feedback": "Increasing the number of retrieved results can add more context, but it can also return more irrelevant passages from unrelated documents. This option does not reduce embedding or vector store costs because the unnecessary content remains indexed."
+      },
+      {
+        "letter": "B",
+        "text": "Use a larger foundation model for generation and keep the full vector index in place.",
+        "is_correct": false,
+        "feedback": "A larger foundation model might improve generation quality in some cases, but it does not fix irrelevant retrieval from the vector index. This option can increase inference cost and leaves the existing embedding and vector store footprint unchanged."
+      },
+      {
+        "letter": "C",
+        "text": "Generate fresh embeddings for all source documents at query time before answering.",
+        "is_correct": false,
+        "feedback": "Generating embeddings for the full document set on every query is an inefficient pattern for a knowledge base workload. Knowledge bases are designed to ingest, chunk, embed, and index documents ahead of retrieval, then synchronize the index when source content changes."
+      },
+      {
+        "letter": "D",
+        "text": "Limit the knowledge base data source to current rule documents and resynchronize the index.",
+        "is_correct": true,
+        "feedback": "This option keeps the vector index focused on the content that the assistant actually needs for retrieval. Reducing unrelated indexed content can lower embedding and vector store usage while improving the relevance of retrieved passages."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "In a RAG workload, an Amazon Bedrock knowledge base retrieves relevant chunks from an indexed document collection before the foundation model generates an answer. The vector store is most useful when it contains content that matches the application's retrieval purpose, because unrelated documents increase storage, indexing, query, and context costs while making semantic search less precise.\n\nThe practical optimization is to index only the content that retrieval actually needs. After narrowing the data source to the current rule documents, the team should synchronize the knowledge base so the ingestion process parses, chunks, embeds, and indexes the intended corpus. See Build a knowledge base in Amazon Bedrock [https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-build.html] and Sync to ingest your data sources into your Amazon Bedrock knowledge base [https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html].\n\nIncreasing the number of retrieved results treats the symptom by adding more context, but it can also increase token usage and bring in more irrelevant passages. Choosing a larger foundation model does not correct the retrieval index, and re-embedding all documents for every user query is an avoidable cost anti-pattern compared with maintaining an indexed knowledge base."
+  },
+  {
+    "id": 5,
+    "domain": "Content Domain 3: Deployment and Orchestration of ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A pharmaceutical research platform team is deploying an agentic assistant on Amazon Bedrock. Researchers will ask the assistant to summarize cohort metadata and produce small derived tables. The assistant must decide when to call existing AWS Lambda functions, provide the required function inputs from the user request, and write short code snippets when calculations are needed. The team wants managed agentic infrastructure instead of building a custom tool router and code execution service.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Configure Amazon Bedrock AgentCore Gateway for the Lambda tools, and enable the AgentCore Code Interpreter tool.",
+        "is_correct": true,
+        "feedback": "This is correct because AgentCore Gateway exposes tools to agents and lets you define the parameters that a tool expects. AgentCore also provides a built-in Code Interpreter tool for agent workflows that need generated code for calculations or charts."
+      },
+      {
+        "letter": "B",
+        "text": "Deploy a SageMaker multi-container endpoint for the Lambda tools, and run generated code in the endpoint container.",
+        "is_correct": false,
+        "feedback": "A SageMaker multi-container endpoint is intended for hosting inference containers, not for giving an agent structured access to external tools. Running generated code inside an inference container is unnecessary custom infrastructure for this agentic use case."
+      },
+      {
+        "letter": "C",
+        "text": "Configure Amazon Bedrock Knowledge Bases for the Lambda tools, and run generated code in SageMaker notebooks.",
+        "is_correct": false,
+        "feedback": "Knowledge Bases are used for retrieval-augmented generation from indexed data sources, not for exposing Lambda functions as callable tools. SageMaker notebooks can run code for development, but they do not provide a managed tool gateway for an agentic workflow."
+      },
+      {
+        "letter": "D",
+        "text": "Store tool instructions in Amazon Bedrock Prompt Management, and call the Lambda tools from the client application.",
+        "is_correct": false,
+        "feedback": "Prompt Management can version and reuse prompts, but it does not by itself expose tools to an agent through a managed gateway. Calling Lambda functions from the client application shifts tool routing logic into custom application code."
+      }
+    ],
+    "correct_answers": [
+      "A"
+    ],
+    "explanation": "Agentic workflow infrastructure separates the model's reasoning loop from the external capabilities that the agent can use. In Amazon Bedrock AgentCore, Gateway is the managed component that exposes tools to agents, including Lambda functions and API-based targets, with tool descriptions and input schemas that help the model decide when and how to call them. The Code Interpreter capability addresses the separate need to let an agent generate and execute short code for calculations or chart-like outputs without the team building its own execution service.\n\nKnowledge Bases solve a different problem: they add retrieval context from indexed documents for RAG. Prompt Management is useful for reusable and versioned prompts, but prompts alone do not provide a managed tool invocation layer. SageMaker endpoints are appropriate for model inference hosting, but using an endpoint container as an ad hoc tool router or generated-code environment is an operational anti-pattern for this requirement because it recreates capabilities that the agentic infrastructure already provides.\n\nFor more information, see the Amazon Bedrock AgentCore overview in the Amazon Bedrock AgentCore Developer Guide [https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html] and the Gateway concepts in Gateway core concepts [https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-core-concepts.html]."
+  },
+  {
+    "id": 6,
+    "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+    "type": "multi-select",
+    "select_count": 2,
+    "question": "An online education provider's ML team trains a neural network in Amazon SageMaker AI to score short-answer responses. The team is tuning model architecture and hyperparameters. Some candidate runs may memorize training examples, while other candidate runs may fail to learn enough signal from the data. The team wants to compare candidates and catch generalization problems before deployment, without adopting services in maintenance mode.\n\nWhich actions should the team take? (Select TWO)",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use CloudWatch CPU, GPU, memory, and disk metrics alone to select the candidate with the lowest compute utilization.",
+        "is_correct": false,
+        "feedback": "This action is incorrect because CloudWatch infrastructure metrics help identify resource bottlenecks, throttling, and anomalous system behavior. These metrics do not measure whether the model is memorizing the training set or failing to learn the task."
+      },
+      {
+        "letter": "B",
+        "text": "Use TensorBoard on SageMaker AI to inspect training and validation curves during candidate training runs.",
+        "is_correct": true,
+        "feedback": "This action is correct because TensorBoard is useful for visualizing training and validation curves and deeper training behavior. These curves help reveal patterns that suggest overfitting or underfitting before a model is promoted."
+      },
+      {
+        "letter": "C",
+        "text": "Adopt SageMaker Debugger tensor rules for new jobs as the main mechanism to approve model promotion.",
+        "is_correct": false,
+        "feedback": "This action is incorrect because SageMaker Debugger is in maintenance mode and should not be the go-forward choice for new monitoring workflows. Current practice is to use tools such as MLflow, TensorBoard, and CloudWatch for experiment tracking, model internals, and infrastructure metrics."
+      },
+      {
+        "letter": "D",
+        "text": "Log training and validation losses, hyperparameters, and artifacts in SageMaker AI with MLflow for run comparison.",
+        "is_correct": true,
+        "feedback": "This action is correct because MLflow can track scalar metrics, parameters, hyperparameters, artifacts, and model lineage across training runs. Comparing these records helps the team identify which candidate generalizes better instead of relying on a single training metric."
+      },
+      {
+        "letter": "E",
+        "text": "Promote the candidate run with the lowest final training loss after completing the maximum configured epochs.",
+        "is_correct": false,
+        "feedback": "This action is incorrect because low training loss alone can indicate that the model fit the training examples too closely. The team must evaluate validation behavior and other generalization metrics before deciding that a candidate model is better."
+      }
+    ],
+    "correct_answers": [
+      "B",
+      "D"
+    ],
+    "explanation": "Preventing overfitting and underfitting requires looking beyond the final training loss. A model that memorizes training examples can show excellent training performance while validation performance worsens, and a model that lacks capacity or is over-regularized can perform poorly on both training and validation data.\n\nMLflow in SageMaker AI helps preserve the context of each experiment, including losses, hyperparameters, parameters, artifacts, and lineage. That record makes it practical to compare candidate runs side by side and choose a model version based on reproducible evidence rather than intuition.\n\nTensorBoard complements MLflow by making training dynamics visible. Training and validation curves help engineers see when a run is converging, diverging, memorizing, or failing to learn enough signal, which supports earlier adjustment before deployment.\n\nCloudWatch is still useful, but for a different layer of the problem: CPU, GPU, memory, disk, latency, and error metrics describe infrastructure behavior, not model generalization. Choosing the lowest training loss or adopting maintenance-mode tooling as the primary new workflow misses the validation-based mental model described in the SageMaker AI guidance on using training and validation curves [https://docs.aws.amazon.com/sagemaker/latest/dg/train-valid-curve.html]."
+  },
+  {
+    "id": 7,
+    "domain": "Content Domain 3: Deployment and Orchestration of ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A sports analytics firm's ML platform team must score millions of historical player-event records that are stored in Amazon S3. The scoring job runs once after each game day, and downstream analysts need the prediction files in Amazon S3 before the next morning. No application needs interactive predictions, and the team wants to avoid paying for an inference endpoint when no scoring job is running.\n\nWhich inference strategy will meet these requirements MOST cost-effectively?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Deploy an Amazon SageMaker AI real-time endpoint for the S3 records.",
+        "is_correct": false,
+        "feedback": "A real-time endpoint is appropriate when applications need low-latency interactive predictions. Keeping an endpoint available for a once-daily offline job adds unnecessary cost when no requests are being served."
+      },
+      {
+        "letter": "B",
+        "text": "Run an Amazon SageMaker AI batch transform job for the S3 records.",
+        "is_correct": true,
+        "feedback": "This option is correct because batch transform is designed for offline inference on datasets, such as files stored in Amazon S3. It does not require a persistent inference endpoint, which fits a scheduled scoring workload that has no interactive latency requirement."
+      },
+      {
+        "letter": "C",
+        "text": "Deploy an Amazon SageMaker AI asynchronous endpoint for the S3 records.",
+        "is_correct": false,
+        "feedback": "Asynchronous inference is suitable for queued requests that take longer to process or have larger payloads than typical real-time requests. The scenario describes a recurring bulk scoring job with results written to Amazon S3, so batch transform better matches the workload pattern."
+      },
+      {
+        "letter": "D",
+        "text": "Deploy an Amazon SageMaker AI serverless endpoint for the S3 records.",
+        "is_correct": false,
+        "feedback": "Serverless inference can be useful for workloads with idle periods and uneven traffic that can tolerate cold starts. However, the workload is a large scheduled dataset scoring job, so an offline batch strategy is a better fit than invoking an endpoint for many records."
+      }
+    ],
+    "correct_answers": [
+      "B"
+    ],
+    "explanation": "For inference strategy selection, start with the workload shape. Real-time inference is for interactive applications that need low latency, while batch transform is for offline scoring of datasets when predictions can be produced as files rather than returned immediately to a caller.\n\nIn this scenario, the records already reside in Amazon S3, the job runs on a schedule, and there is no requirement to serve live requests. A SageMaker AI batch transform job can process the dataset and write predictions back to Amazon S3 without keeping an endpoint running between jobs.\n\nServerless inference and asynchronous inference both reduce some operational burden compared with managing fixed endpoint capacity, but they still represent endpoint-based invocation patterns. They are useful for different serving needs: serverless for intermittent endpoint traffic, and asynchronous inference for queued request processing when immediate responses are not required.\n\nSee the SageMaker AI guidance on deployment options for inference [https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model-options.html] and the documentation for batch transform [https://docs.aws.amazon.com/sagemaker/latest/dg/batch-transform.html]."
+  },
+  {
+    "id": 8,
+    "domain": "Content Domain 3: Deployment and Orchestration of ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A legal publisher's research platform team runs a RAG assistant by using Amazon Bedrock Knowledge Bases. The source repository receives a controlled publishing batch each night that can write hundreds of files over several hours. Attorneys use the assistant during business hours and need low-latency responses from a stable retrieval index. The team wants the index to include the latest batch by the next morning without starting redundant refresh work for each file write.\n\nWhich orchestration approach will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Schedule one knowledge base refresh after the nightly publish job and keep query handling separate from refresh orchestration.",
+        "is_correct": true,
+        "feedback": "This approach matches the update pattern because the source changes arrive as a predictable batch. Running one refresh after the batch completes avoids unnecessary refresh attempts during publishing and keeps inference requests from waiting on ingestion work."
+      },
+      {
+        "letter": "B",
+        "text": "Trigger a knowledge base refresh for every source file write event and allow the nightly batch to create many refresh requests at once.",
+        "is_correct": false,
+        "feedback": "This approach reacts to partial batch activity instead of the completed publishing cycle. It can create redundant refresh attempts while the repository is still changing, which does not provide a stable index during the batch."
+      },
+      {
+        "letter": "C",
+        "text": "Start a knowledge base refresh inside each attorney query request and delay every generated answer until the refresh finishes successfully.",
+        "is_correct": false,
+        "feedback": "This approach couples ingestion with interactive inference, which can increase latency for users. It also repeats refresh work even when many users ask questions against the same unchanged batch."
+      },
+      {
+        "letter": "D",
+        "text": "Update the Bedrock prompt template after the nightly batch and leave the knowledge base refresh cycle outside the pipeline.",
+        "is_correct": false,
+        "feedback": "Prompt changes can alter instructions or formatting, but they do not update the retrieval index. The knowledge base still needs an ingestion or synchronization step before newly added, modified, or deleted content can be reflected in retrieval."
+      }
+    ],
+    "correct_answers": [
+      "A"
+    ],
+    "explanation": "For a RAG system, the retrieval index is a separate operational artifact from the prompt and application code. Amazon Bedrock Knowledge Bases ingests source documents, chunks them, creates embeddings, and updates the backing vector store so retrieval can return current context for the model.\n\nWhen changes arrive as a predictable batch, a scheduled refresh after the publishing job is usually the right orchestration pattern. It avoids an anti-pattern where every file write or every user request initiates ingestion, which can waste capacity and introduce inconsistent behavior while the source repository is still being updated.\n\nThe important design tradeoff is to decouple index maintenance from interactive inference. Attorneys can continue to use a stable retrieval index during business hours, while the pipeline refreshes the knowledge base outside the request path and makes the new content available after the nightly batch has been processed.\n\nAmazon Bedrock provides APIs for knowledge base ingestion jobs, including StartIngestionJob, which can be invoked by an external scheduler or workflow when the source update process is ready. See the official AWS documentation for StartIngestionJob [https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_StartIngestionJob.html]."
+  },
+  {
+    "id": 9,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A media post-production studio's ML team trains a computer vision model in Amazon SageMaker AI on millions of small image files. The training job currently reads from Amazon S3 by using the default input behavior. As the team increases the number of training instances, GPU utilization remains low because workers spend too much time waiting on random file reads. The training code expects filesystem paths, and the team can use a storage source that requires VPC access.\n\nWhich solution will best address the storage scalability bottleneck?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Stream the dataset by using Pipe mode from the existing S3 bucket.",
+        "is_correct": false,
+        "feedback": "Pipe mode streams data from Amazon S3 and can reduce local staging time for sequential access patterns. The workload requires random file reads through filesystem paths, so streaming from S3 does not match the access pattern as well."
+      },
+      {
+        "letter": "B",
+        "text": "Increase the EBS volume size and continue using S3 File mode.",
+        "is_correct": false,
+        "feedback": "Increasing the attached volume can help when local training storage capacity is too small. The described problem is read throughput and random-access scaling across workers, not primarily a lack of local disk space."
+      },
+      {
+        "letter": "C",
+        "text": "Move the dataset to Amazon EFS as the SageMaker AI training data source.",
+        "is_correct": false,
+        "feedback": "Amazon EFS can be used with SageMaker AI training jobs when the data already resides in EFS and the job runs in a VPC. However, FSx for Lustre is the better fit for very high-throughput and high-IOPS ML training access patterns."
+      },
+      {
+        "letter": "D",
+        "text": "Use Amazon FSx for Lustre as the SageMaker AI training data source.",
+        "is_correct": true,
+        "feedback": "Amazon FSx for Lustre is suited for high-throughput, low-latency training workloads that need filesystem-style access. SageMaker AI can use FSx for Lustre as a training data source, and the VPC requirement aligns with the stated constraint."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "For large-scale training, the storage path can become the bottleneck even when compute capacity increases. Amazon FSx for Lustre is designed for high-performance file workloads and is commonly used when training jobs need low-latency, high-throughput access with filesystem semantics.\n\nThe default S3 File mode copies data from Amazon S3 to local storage before training, which can be inefficient for very large datasets or many small files. Increasing EBS capacity addresses a different failure mode, local disk exhaustion, but it does not fundamentally change the read pattern or provide a shared high-performance file system.\n\nAmazon EFS is useful for shared file access, but for throughput-heavy ML training workloads, FSx for Lustre is the more appropriate SageMaker AI storage choice. Pipe mode and Fast File mode can improve S3-based access for some workloads, but streaming is a poor match when the training code depends on random file access through paths. See the SageMaker AI guidance on choosing training data input modes and storage sources [https://docs.aws.amazon.com/sagemaker/latest/dg/model-access-training-data-best-practices.html] and training storage behavior [https://docs.aws.amazon.com/sagemaker/latest/dg/model-train-storage-tips-considerations.html]."
+  },
+  {
+    "id": 10,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multi-select",
+    "select_count": 2,
+    "question": "An insurance claims analytics team stores monthly Parquet claim extracts in an Amazon S3 data lake. The team does not need to transform the files immediately, but must discover schema changes, keep table metadata available for Athena queries, and run repeatable checks for completeness and valid value ranges before ML jobs consume the data.\n\nWhich TWO actions should the team take?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Configure an AWS Glue crawler to update the Glue Data Catalog table and partitions for the S3 prefix.",
+        "is_correct": true,
+        "feedback": "This action discovers schemas and updates table and partition metadata for data stored in Amazon S3. Athena can use the Glue Data Catalog as the metadata store, so this action supports queryable data discovery without moving the source files."
+      },
+      {
+        "letter": "B",
+        "text": "Store the claims files on HDFS in an Amazon EMR cluster, and validate them before terminating the cluster.",
+        "is_correct": false,
+        "feedback": "HDFS on Amazon EMR is useful for distributed processing and intermediate data, but the storage is tied to the lifecycle of the cluster. This action adds unnecessary cluster management and does not maintain Athena-accessible table metadata for the S3 data lake."
+      },
+      {
+        "letter": "C",
+        "text": "Create an AWS Glue Data Quality ruleset for the catalog table, and run it after each delivery.",
+        "is_correct": true,
+        "feedback": "This action applies reusable validation rules to the dataset that is represented in the Glue Data Catalog. Completeness and valid range checks are typical data quality gates before downstream analytics or ML training jobs use a newly delivered dataset."
+      },
+      {
+        "letter": "D",
+        "text": "Use Amazon Data Firehose to convert the files to Parquet, and treat failed delivery records as quality results.",
+        "is_correct": false,
+        "feedback": "Amazon Data Firehose is designed for managed delivery of streaming data to destinations such as Amazon S3, Amazon Redshift, and Amazon OpenSearch Service. It can perform format conversion and Lambda transformations, but failed delivery handling is not a substitute for validating existing batch datasets against quality rules."
+      },
+      {
+        "letter": "E",
+        "text": "Create an Amazon QuickSight dataset from the S3 files, and rely on data preparation steps for validation.",
+        "is_correct": false,
+        "feedback": "QuickSight data preparation can perform limited changes such as renaming fields, changing data types, and adding calculated fields. It is not the best fit for maintaining shared data lake metadata and enforcing repeatable data quality rules before ML jobs run."
+      }
+    ],
+    "correct_answers": [
+      "A",
+      "C"
+    ],
+    "explanation": "For data lake validation, separate the metadata discovery concern from the data quality concern. An AWS Glue crawler can discover the layout and schema of files in Amazon S3 and update the Glue Data Catalog, which gives Athena and other analytics tools a shared view of the dataset. AWS Glue Data Quality can then apply rulesets to the cataloged table so the team can check conditions such as completeness and acceptable ranges before ML jobs depend on the data.\n\nThis design avoids converting a validation problem into an unnecessary ETL or cluster-management problem. QuickSight is useful for dashboards and light preparation, but it is not the control point for repeatable ML data quality gates. EMR and HDFS can process large data, but HDFS is not the durable metadata layer for an S3 data lake. Amazon Data Firehose is valuable for streaming ingestion and delivery, not for validating monthly batch extracts that already exist in S3.\n\nFor more information, see AWS Glue Data Quality overview [https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html] and Getting started with AWS Glue Data Quality [https://docs.aws.amazon.com/glue/latest/dg/data-quality-getting-started.html]."
+  },
+  {
+    "id": 11,
+    "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A smart-grid utility's ML engineering team runs a containerized inference API on Amazon ECS. Each request validates meter readings, invokes an Amazon SageMaker AI endpoint, writes the prediction to Amazon DynamoDB, and publishes a follow-up message to Amazon SQS. Amazon CloudWatch shows intermittent high latency, but aggregate endpoint metrics do not show whether the delay occurs before inference, during inference, or after inference. The team needs request-level visibility across the downstream calls with minimal code changes.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Build an Amazon CloudWatch dashboard for ECS CPU, endpoint latency, DynamoDB capacity, and SQS queue depth, and inspect correlated metrics.",
+        "is_correct": false,
+        "feedback": "CloudWatch metrics are useful for monitoring infrastructure health and service-level trends. Aggregate metrics can show that latency or errors increased, but they do not identify the exact downstream segment that delayed an individual request."
+      },
+      {
+        "letter": "B",
+        "text": "Create an AWS CloudTrail trail for SageMaker AI, DynamoDB, and Amazon SQS management events, and review the audit records for failed API calls.",
+        "is_correct": false,
+        "feedback": "CloudTrail is used to record API activity for auditing, especially management actions such as configuration changes. It is not designed to show the timing of each downstream call within a single inference request path."
+      },
+      {
+        "letter": "C",
+        "text": "Configure AWS Config rules for the ECS service, SageMaker AI endpoint, DynamoDB table, and SQS queue, and review configuration timelines.",
+        "is_correct": false,
+        "feedback": "AWS Config records resource configurations and configuration changes over time. It can help with compliance and change tracking, but it does not provide per-request latency tracing across application dependencies."
+      },
+      {
+        "letter": "D",
+        "text": "Instrument the inference API with the AWS X-Ray SDK, enable an X-Ray daemon or service integration, and grant the task role permission to send traces.",
+        "is_correct": true,
+        "feedback": "This option is correct because X-Ray traces a request as it moves through supported AWS service calls, HTTP requests, database calls, and queue calls. The SDK requires only limited application changes, and the workload needs permission to publish trace data."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "When an inference workflow spans an application container, a model endpoint, a database, and a queue, aggregate metrics alone often show that latency increased but not where the request spent time. AWS X-Ray is designed for distributed tracing: the application SDK can capture supported AWS service calls, HTTP or HTTPS requests, database calls, and queue calls, then send trace segments through the X-Ray daemon or an AWS service integration.\n\nCloudWatch still matters for operational monitoring because it provides metrics, logs, dashboards, and alarms for SageMaker AI endpoints and related jobs. For example, SageMaker AI workloads can publish logs that help debug component-level behavior, as described in CloudWatch Logs for SageMaker AI [https://docs.aws.amazon.com/sagemaker/latest/dg/logging-cloudwatch.html]. The tradeoff is that CloudWatch metrics and logs usually describe a component or event stream, while tracing links the components together for a single request path. CloudTrail and AWS Config are valuable for audit and configuration history, but they are not request-tracing tools and would not isolate whether the latency occurred before, during, or after model inference."
+  },
+  {
+    "id": 12,
+    "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A medical device manufacturer's ML team runs Amazon SageMaker AI automatic model tuning for an XGBoost classifier. The team has already configured validation AUC as the objective metric and has defined hyperparameter ranges. Some candidate configurations use many boosting rounds but show poor validation results early in training. Each training job is costly, and the team wants the tuning process to avoid spending full training time on trials that are unlikely to improve the best objective metric.\n\nWhich solution will meet these requirements with the least wasted training time?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Set early stopping type to Auto and keep validation AUC as the tuning objective.",
+        "is_correct": true,
+        "feedback": "This option is correct because SageMaker AI automatic model tuning can use automatic early stopping to stop training jobs that are unlikely to produce a better objective metric. Keeping validation AUC as the objective preserves the team's stated selection criterion while reducing wasted time on weak trials."
+      },
+      {
+        "letter": "B",
+        "text": "Reduce the maximum training jobs and compare CloudWatch metrics after completion.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because reducing the maximum number of jobs limits the search space but does not identify weak trials during training. Reviewing CloudWatch metrics after completion does not provide an automated way to stop poor training jobs before they finish."
+      },
+      {
+        "letter": "C",
+        "text": "Switch the tuning objective to training accuracy and keep early stopping turned off.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because training accuracy is not the metric that the team configured to evaluate model quality. Keeping early stopping turned off allows each trial to continue to its normal completion, which does not meet the goal of reducing wasted training time."
+      },
+      {
+        "letter": "D",
+        "text": "Increase the maximum parallel training jobs and keep the same hyperparameter ranges.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because increasing parallelism can make the tuning job finish sooner, but it does not reduce the amount of training performed by poor trials. This approach can also increase simultaneous resource usage without stopping unpromising training jobs early."
+      }
+    ],
+    "correct_answers": [
+      "A"
+    ],
+    "explanation": "Amazon SageMaker AI automatic model tuning searches across configured hyperparameter ranges by launching training jobs and comparing their results against an objective metric. In this scenario, the team has already chosen validation AUC as the objective, so the optimization process should continue to rank candidates by validation performance rather than switching to a training-only metric.\n\nAutomatic early stopping is appropriate when a trial is unlikely to improve the best objective metric and continuing the trial would consume training time without much expected value. The tradeoff is that the tuning job still explores the hyperparameter space, but SageMaker AI can spend less time on configurations that appear unpromising during training.\n\nIncreasing parallelism can reduce wall-clock time, but it does not reduce the total training work for weak candidates. Reducing the maximum number of jobs may reduce cost, but it can cut off the search without using training progress to decide which trials should stop. For more information, see Perform automatic model tuning with SageMaker AI [https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning.html] and How hyperparameter tuning works [https://docs.aws.amazon.com/sagemaker/latest/dg/automatic-model-tuning-how-it-works.html]."
+  },
+  {
+    "id": 13,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A regional food delivery marketplace's ML team is preparing a training dataset for a promotion eligibility model. One value of a categorical facet appears much more often than the other values. Initial checks show that the target label proportions are similar across the facet values. The team wants to decide whether a balancing transformation is needed by using a managed visual preparation workflow with minimal custom code.\n\nWhich action should the ML engineer take?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Create an Athena query over Feature Store and compare average labels for the facet.",
+        "is_correct": false,
+        "feedback": "Athena can query data that is cataloged or stored for analysis, and SageMaker Feature Store can expose offline data through S3 and the Glue Data Catalog. However, this action focuses on label averages rather than a managed pre-training bias check for representation imbalance, and it assumes a Feature Store workflow that is not required."
+      },
+      {
+        "letter": "B",
+        "text": "Generate a SageMaker Data Wrangler bias report and review DPL for the facet.",
+        "is_correct": false,
+        "feedback": "Difference in Proportions of Labels is useful when positive or negative outcome rates differ across facet values. The target label proportions are already similar, so this metric does not directly measure the representation imbalance described in the dataset."
+      },
+      {
+        "letter": "C",
+        "text": "Run QuickSight anomaly detection and inspect top contributors for the facet.",
+        "is_correct": false,
+        "feedback": "QuickSight anomaly detection is intended for finding unusual changes in business metrics and contributors in dashboards. It is not the appropriate managed data preparation workflow for measuring pre-training class representation across facet values."
+      },
+      {
+        "letter": "D",
+        "text": "Generate a SageMaker Data Wrangler bias report and review Class Imbalance for the facet.",
+        "is_correct": true,
+        "feedback": "This action matches the stated issue because Class Imbalance measures whether one facet value is overrepresented or underrepresented compared with another. SageMaker Data Wrangler provides managed data preparation and analysis capabilities, which reduces the need to write custom metric code before choosing a balancing transform."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "When the problem is that one facet value has many more records than another, the relevant pre-training bias concept is Class Imbalance. This metric focuses on representation in the dataset, not on whether the model target has different positive or negative outcome rates across groups.\n\nDifference in Proportions of Labels answers a different question: whether label outcomes differ between facet values. In this scenario, the label proportions are similar, so DPL would not be the best first check for deciding whether to rebalance the training data.\n\nSageMaker Data Wrangler is designed for visual data preparation and analysis, including generating reports that help inspect data quality and bias before model training. After confirming a representation imbalance, the team can choose an appropriate training-only balancing technique while keeping evaluation data representative of production.\n\nFor more information, see Analyze and visualize data in Amazon SageMaker Data Wrangler [https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-analyses.html] and the SageMaker guide to Measure pretraining bias [https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-measure-data-bias.html]."
+  }
+]

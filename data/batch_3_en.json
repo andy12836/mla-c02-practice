@@ -1,0 +1,504 @@
+[
+  {
+    "id": 27,
+    "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+    "type": "multi-select",
+    "select_count": 2,
+    "question": "A pharmaceutical research lab's AI platform team runs a production summarization service as Amazon ECS tasks on EC2 instances. The service calls Amazon Bedrock by using a long-term Bedrock API key that is embedded in the task definition environment variables. The same ECS cluster hosts several unrelated backend services. A security scan reports the exposed bearer token, and the service starts receiving access denied errors after the IAM permissions of the IAM user associated with the long-term Bedrock API key are reduced.\n\nWhich TWO actions should the team take to remediate the issue while maintaining least privilege?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Remove the embedded API key and protect any remaining application secrets with AWS Secrets Manager.",
+        "is_correct": true,
+        "feedback": "This option is correct because bearer tokens and other credentials should not be hard-coded in source code, container images, or task definitions. AWS Secrets Manager is appropriate for protecting application secrets that still need to be retrieved at runtime."
+      },
+      {
+        "letter": "B",
+        "text": "Generate a long-term Amazon Bedrock API key from an administrator IAM user and redeploy the task.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because a long-term API key is intended for exploration or development rather than production workloads. Creating the key from an administrator IAM user also broadens the blast radius if the bearer token is exposed again."
+      },
+      {
+        "letter": "C",
+        "text": "Enable CloudTrail Insights for Amazon Bedrock management events and continue using the existing key.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because CloudTrail and CloudTrail Insights help with auditing and anomaly detection, not with replacing unsafe credentials. Continuing to use the exposed key leaves the production service dependent on a bearer token and does not address least privilege."
+      },
+      {
+        "letter": "D",
+        "text": "Replace the Amazon Bedrock API key with an ECS task role that grants only required Bedrock actions.",
+        "is_correct": true,
+        "feedback": "This option is correct because production AWS workloads should use IAM roles and temporary credentials instead of Bedrock API keys. An ECS task role scopes permissions to the specific task, which better supports least privilege than credentials shared across the cluster."
+      },
+      {
+        "letter": "E",
+        "text": "Attach Amazon Bedrock invoke permissions to the ECS container instance profile for the shared cluster.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because the EC2 instance profile is used by the ECS agent and applies at the container instance level. Granting application permissions there can expose permissions to multiple services on the shared cluster and does not provide per-task least privilege."
+      }
+    ],
+    "correct_answers": [
+      "A",
+      "D"
+    ],
+    "explanation": "For a production application running on AWS, the safer pattern is to rely on IAM roles with temporary credentials rather than embedding an Amazon Bedrock API key. Bedrock API keys are bearer-token-style credentials, so anyone who obtains the key can use it within the permissions associated with that key. Replacing the key with an ECS task role gives the application only the Bedrock permissions it needs, and removing the embedded key addresses the immediate secret exposure.\n\nThe distinction between an ECS task role and an EC2 instance profile matters in shared clusters. The instance profile supports the ECS agent and host-level interactions, while the task role is the application identity for a specific task. Putting Bedrock permissions on the instance profile would make the permission boundary coarser and could grant access to unrelated workloads on the same cluster.\n\nCloudTrail remains useful during the investigation because it can show Bedrock API activity and the identities making requests, but auditing does not substitute for credential remediation. The team should use CloudTrail to verify what happened and to monitor future use, while changing the application to use a least-privilege runtime identity. For related AWS guidance, see Amazon Bedrock IAM troubleshooting [https://docs.aws.amazon.com/bedrock/latest/userguide/security_iam_troubleshoot.html] and Logging Amazon Bedrock API calls with AWS CloudTrail [https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html]."
+  },
+  {
+    "id": 28,
+    "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A municipal permitting office's AI engineering team uses Amazon Bedrock to produce plain-language summaries of zoning decisions. The team has an evaluation dataset that contains representative prompts and expert-written reference summaries. Different phrasings are acceptable if they preserve the same meaning. The team wants to baseline the approved release and automatically detect semantic quality regressions during prompt or model updates.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Create a new SageMaker Model Monitor schedule that compares Bedrock prompts with baseline constraints.",
+        "is_correct": false,
+        "feedback": "SageMaker Model Monitor is not the recommended new monitoring approach in this exam context. It also does not directly evaluate semantic similarity for an Amazon Bedrock text generation application."
+      },
+      {
+        "letter": "B",
+        "text": "Run ROUGE-2 scoring in the pipeline and require high bigram overlap with each saved answer.",
+        "is_correct": false,
+        "feedback": "ROUGE-2 measures overlap of two-word sequences between generated and reference text. It can be useful for some summarization checks, but it is still sensitive to paraphrasing and synonyms when semantic equivalence is the main concern."
+      },
+      {
+        "letter": "C",
+        "text": "Run CI tests that compare each generated answer to the saved answer by exact string matching.",
+        "is_correct": false,
+        "feedback": "Exact string matching is too brittle for generated summaries because valid answers can use different words and sentence structures. This approach would reject acceptable paraphrases and would not provide a useful semantic performance baseline."
+      },
+      {
+        "letter": "D",
+        "text": "Run Amazon Bedrock Model Evaluations with BERTScore thresholds against the reference-answer dataset.",
+        "is_correct": true,
+        "feedback": "BERTScore compares generated text with reference text by using contextual embeddings, so it is better suited for detecting semantic differences than exact wording differences. Amazon Bedrock Model Evaluations can run a repeatable evaluation dataset and provide scores that can be compared against release thresholds."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "For a generative AI application, a useful performance baseline is often a set of prompts, reference responses, and measured quality scores rather than a fixed expected output string. BERTScore is appropriate when wording can vary because it uses contextual embeddings to compare semantic similarity between the generated response and the reference response.\n\nAmazon Bedrock Model Evaluations supports evaluating foundation model behavior against prompt datasets by using automated, human, or LLM-as-a-judge methods, depending on the test objective. The team can treat the approved release's scores as a baseline and block or investigate future prompt or model updates when scores fall below thresholds. See Amazon Bedrock model evaluation [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html].\n\nExact string matching is an anti-pattern for most GenAI regression testing because the same correct answer can be phrased many ways. ROUGE-style n-gram overlap can be helpful for some text tasks, but it is less reliable when the requirement is preserving meaning rather than preserving word order. SageMaker Model Monitor is also not the right choice for new Bedrock semantic-quality monitoring in this scenario."
+  },
+  {
+    "id": 29,
+    "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+    "type": "multi-select",
+    "select_count": 2,
+    "question": "A maritime shipping analytics team runs two Apache Spark workloads on Amazon EMR for ML feature generation. A nightly manifest-normalization workflow launches a transient cluster, writes durable outputs to Amazon S3, and can rerun failed work without missing service-level objectives. A separate analyst cluster stays online during business hours for repeated feature-history queries and has a steady baseline of EC2 usage. The team wants to reduce infrastructure costs by selecting purchasing options without rewriting Spark applications.\n\nWhich TWO actions should the team take?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use On-Demand Instances for transient EMR clusters and only enable auto-termination.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because auto-termination helps avoid idle cluster charges after work completes, but it does not reduce the running instance rate. For interruptible transient capacity, Spot task nodes provide a more cost-focused purchasing choice."
+      },
+      {
+        "letter": "B",
+        "text": "Use Reserved Instances for the stable EC2 capacity behind long-running EMR clusters.",
+        "is_correct": true,
+        "feedback": "This option is correct because the analyst cluster has a predictable baseline of EC2 usage. Reserved Instances are appropriate for long-running clusters where the team expects to keep capacity in use consistently."
+      },
+      {
+        "letter": "C",
+        "text": "Use Spot Instance task nodes for transient EMR Spark jobs that can rerun failed work.",
+        "is_correct": true,
+        "feedback": "This option is correct because EMR task nodes can use Spot Instances for temporary capacity. The nightly workflow is transient and can rerun failed work, so interruption risk is acceptable for the cost savings."
+      },
+      {
+        "letter": "D",
+        "text": "Purchase Bedrock Provisioned Throughput for the Spark jobs submitted to EMR.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because Bedrock Provisioned Throughput applies to foundation model inference capacity. It does not purchase or discount the EC2 compute that Amazon EMR uses to run Spark workloads."
+      },
+      {
+        "letter": "E",
+        "text": "Use Spot Instances for all nodes in the long-running analyst EMR cluster.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because Spot capacity is best suited to temporary or interruptible capacity. Using Spot for all nodes in a cluster that must remain available during business hours creates avoidable interruption risk."
+      }
+    ],
+    "correct_answers": [
+      "B",
+      "C"
+    ],
+    "explanation": "For ML operations, selecting a purchasing option starts with separating steady baseline usage from interruptible burst capacity. Amazon EMR clusters run on EC2 instances, so a transient Spark workflow that can rerun failed work is a good fit for Spot task nodes, while a long-running cluster with predictable usage is a better fit for a commitment-based purchase such as Reserved Instances. This follows the same cost-optimization mental model AWS describes for ML services: use spare-capacity options for interruptible work, and use commitment purchases when utilization is predictable, as shown in SageMaker AI Managed Spot Training [https://docs.aws.amazon.com/sagemaker/latest/dg/model-managed-spot-training.html] and AWS Savings Plans types [https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html].\n\nAuto-termination is still useful for transient EMR clusters, but it only avoids paying for idle time; it does not change the instance purchase rate while the cluster is running. Amazon Bedrock Provisioned Throughput is a purchasing model for foundation model inference capacity, not for Apache Spark jobs on Amazon EMR. Choosing Spot for all capacity in a long-running analyst cluster increases interruption exposure for a workload that needs availability, so it is a poor match for the stated usage pattern."
+  },
+  {
+    "id": 30,
+    "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+    "type": "multi-select",
+    "select_count": 2,
+    "question": "A legal aid nonprofit's AI engineering team operates a GenAI assistant on Amazon Bedrock that drafts client intake summaries. The service can generate different acceptable phrasings for the same intake details. After prompt changes, reviewers need objective evidence that the summaries remain accurate, safe, and unbiased. In production, the team also wants to detect drift as client questions and retrieved context change, and to alarm when trends move outside agreed thresholds.\n\nWhich TWO actions should the team take?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use CloudTrail Insights events for unusual write API activity and configure those account-level anomaly events as the primary drift alarms for the GenAI application.",
+        "is_correct": false,
+        "feedback": "CloudTrail Insights detects unusual patterns in management write events in an AWS account. It does not compare prompts, retrieved context, model outputs, or label-based quality measurements against production baselines."
+      },
+      {
+        "letter": "B",
+        "text": "Replace model evaluations with Amazon Bedrock Guardrails and treat every blocked or redacted response as an accuracy and bias score.",
+        "is_correct": false,
+        "feedback": "Amazon Bedrock Guardrails enforce runtime safety policies on prompts and responses. Blocked or redacted response counts can be useful operational signals, but they do not replace evaluation metrics for accuracy, relevance, safety, or bias."
+      },
+      {
+        "letter": "C",
+        "text": "Run Amazon Bedrock Model Evaluations on a held-out prompt dataset with quality and safety criteria that allow semantically equivalent wording.",
+        "is_correct": true,
+        "feedback": "Amazon Bedrock Model Evaluations can assess model behavior against prompt datasets using automated metrics, human review, or LLM judges. Because GenAI output can vary, scoring semantic quality and safety against criteria is more appropriate than requiring identical wording."
+      },
+      {
+        "letter": "D",
+        "text": "Use CloudWatch generative AI observability and a drift pipeline to track invocation, latency, token, error, input, and output trends.",
+        "is_correct": true,
+        "feedback": "CloudWatch generative AI observability provides operational visibility for model invocations and related runtime signals. A drift pipeline adds workload-specific comparisons of production inputs, retrieved context, and outputs against a baseline, and CloudWatch alarms can notify operators when metrics move outside thresholds."
+      },
+      {
+        "letter": "E",
+        "text": "Create exact-match unit tests for generated summaries and reject each prompt version when punctuation, synonyms, or sentence order changes.",
+        "is_correct": false,
+        "feedback": "This is an anti-pattern for GenAI regression testing because model responses can vary even when the output is acceptable. Exact matching can reject good paraphrases and does not measure safety, bias, or semantic correctness."
+      }
+    ],
+    "correct_answers": [
+      "C",
+      "D"
+    ],
+    "explanation": "For production GenAI monitoring, separate evaluation from runtime observability. Amazon Bedrock Model Evaluations give a repeatable way to score prompts or model versions against a prompt dataset by using automated evaluation, human review, or LLM-based judging. This approach fits nondeterministic text generation because the test should judge whether the response satisfies quality and safety criteria, not whether it matches one exact string. See Amazon Bedrock evaluations [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html].\n\nCloudWatch generative AI observability is the operational layer for production signals such as invocations, latency, token usage, errors, and traces. A drift detection pipeline complements those metrics by comparing production inputs, retrieved context, and output distributions with a baseline, then publishing workload-specific metrics that can drive dashboards and alarms. Guardrails are still valuable for runtime policy enforcement, but they are not a substitute for evaluation, and CloudTrail Insights focuses on API activity rather than model behavior. For more information, see CloudWatch generative AI observability [https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html]."
+  },
+  {
+    "id": 31,
+    "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A regional video moderation platform runs a neural network on an Amazon SageMaker AI real-time endpoint. The endpoint uses GPU instances to classify uploaded clips as part of an interactive review workflow. Recent load tests show that the endpoint meets the latency target, but GPU utilization remains low and cost per inference is higher than the team's budget. The model is used only for inference, and the team wants to choose an instance family to evaluate first for better price performance.\n\nWhich action should the ML engineer take?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Move the endpoint to memory optimized CPU instances before changing production traffic.",
+        "is_correct": false,
+        "feedback": "Memory optimized CPU instances are useful when memory capacity or memory bandwidth is the limiting factor. The scenario describes low accelerator utilization and high cost per inference, not memory pressure, so this choice is not the best starting point."
+      },
+      {
+        "letter": "B",
+        "text": "Evaluate AWS Inferentia based instances for the endpoint before changing production traffic.",
+        "is_correct": true,
+        "feedback": "AWS Inferentia is designed to deliver ML inference at high performance and low cost. Because the workload is inference only and the current GPU instances are underutilized, evaluating an inference-optimized instance family is the best first action."
+      },
+      {
+        "letter": "C",
+        "text": "Move the endpoint to larger general purpose CPU instances before changing production traffic.",
+        "is_correct": false,
+        "feedback": "Larger general purpose CPU instances could reduce accelerator spending, but they do not directly address high-throughput neural network inference. This approach might also miss the latency target if the model benefits from accelerated inference hardware."
+      },
+      {
+        "letter": "D",
+        "text": "Evaluate AWS Trainium based instances for the endpoint before changing production traffic.",
+        "is_correct": false,
+        "feedback": "AWS Trainium is designed for deep learning training workloads, especially very large models. The endpoint in this scenario does not train models, so choosing a training-optimized family is not the best fit for inference cost optimization."
+      }
+    ],
+    "correct_answers": [
+      "B"
+    ],
+    "explanation": "For SageMaker AI real-time inference, instance family selection should match the dominant workload and the measured bottleneck. AWS Inferentia is built for inference at high throughput and lower cost, while AWS Trainium is built for training deep learning models. When an endpoint serves only predictions and GPU capacity is underutilized, an inference-optimized accelerator family is a sensible family to benchmark before shifting production traffic.\n\nThe important operating principle is to avoid changing capacity based only on labels such as CPU, GPU, or accelerator. Measure latency, throughput, utilization, and cost per inference, then choose the smallest configuration that satisfies the workload. SageMaker AI guidance covers inference deployment choices and instance optimization in Deploy models for inference [https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model-options.html] and Optimize inference costs [https://docs.aws.amazon.com/sagemaker/latest/dg/inference-cost-optimization.html].\n\nThe other choices do not fit the stated inference profile as well. Trainium aligns with training, not a production inference endpoint. General purpose and memory optimized CPU families can be valid for some models, but they are weaker first choices when the goal is better price performance for an accelerated neural network inference workload. The EC2 instance family naming model is summarized in Amazon EC2 instance type names [https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-type-names.html]."
+  },
+  {
+    "id": 32,
+    "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "An online grocery marketplace's ML platform team is validating a new product-ranking model on an Amazon SageMaker AI real-time endpoint. A shadow test sends a sample of live requests to the candidate model while shopper-facing results still come from the current model. The release criteria require the candidate to stay within the team's latency and error-rate bounds. After the test starts, production variant metrics remain healthy, but the shadow variant shows higher latency and more model errors than the production variant.\n\nWhat should the ML engineer do next?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Keep the current production variant and investigate the shadow variant before promotion.",
+        "is_correct": true,
+        "feedback": "A shadow test is designed to reveal candidate model issues without returning candidate responses to users. Higher latency and more model errors on the shadow variant mean the candidate has not met the release criteria, so the current production variant should remain active while the candidate is investigated."
+      },
+      {
+        "letter": "B",
+        "text": "Promote the shadow variant because shopper-facing responses remained unchanged during the test.",
+        "is_correct": false,
+        "feedback": "Stable shopper-facing responses are expected because the production variant still returns the response during a shadow test. That observation does not prove that the candidate model is ready, because the shadow metrics show latency and error problems."
+      },
+      {
+        "letter": "C",
+        "text": "Move both models to a multi-model endpoint and rerun the same production traffic.",
+        "is_correct": false,
+        "feedback": "A multi-model endpoint can improve hosting efficiency for multiple models, but it is not the mechanism for deciding that a failing candidate is ready for promotion. Changing the hosting pattern does not resolve the observed latency and model errors from the shadow validation."
+      },
+      {
+        "letter": "D",
+        "text": "Increase the shadow traffic sample to 100% and continue returning production responses.",
+        "is_correct": false,
+        "feedback": "Increasing the copied traffic can provide more observations, but it does not address the candidate's existing latency and error-rate issues. If the candidate already violates the release criteria, sending more replicated requests can add cost and load without making the model safer to promote."
+      }
+    ],
+    "correct_answers": [
+      "A"
+    ],
+    "explanation": "In a SageMaker AI shadow test, production traffic is copied to a shadow variant so the team can observe how a candidate model behaves on real requests. The important design point is that only the production variant response is returned to the caller, so a clean user experience during the test does not mean the candidate is healthy.\n\nThe engineer should compare operational signals such as invocations, latency, model errors, infrastructure utilization, and any captured input or output records against the acceptance criteria for the workload. If the shadow variant has worse latency or error behavior than the production variant, the safe decision is to keep the production variant in service and investigate before promotion. Shadow testing trades off extra inference cost for lower release risk, because it exposes the candidate to realistic traffic without letting candidate responses affect users. For more detail, see the SageMaker AI documentation on model validation with production and shadow variants [https://docs.aws.amazon.com/sagemaker/latest/dg/model-validation.html] and monitoring shadow test dashboards [https://docs.aws.amazon.com/sagemaker/latest/dg/shadow-tests-view-monitor-edit-dashboard.html]."
+  },
+  {
+    "id": 33,
+    "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A healthcare payer's member-services AI team is choosing an Amazon Bedrock foundation model for a GenAI application that summarizes appeal documents and drafts short explanations for reviewers. The team has a representative prompt dataset with SME-written expected answers. The selected model must meet minimum correctness, relevance, and safety thresholds while keeping inference cost reasonable. The team wants a repeatable selection process before promotion.\n\nWhich approach will best meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Choose the largest available FM in the required AWS Region. Validate the choice after release by monitoring CloudWatch invocation counts, latency, and application errors.",
+        "is_correct": false,
+        "feedback": "Choosing the largest model is an anti-pattern when a smaller model can meet the task requirements at lower cost. CloudWatch operational metrics are useful in production, but invocation counts, latency, and errors do not prove correctness, relevance, or safety before promotion."
+      },
+      {
+        "letter": "B",
+        "text": "Test each candidate FM by requiring exact string matches to the SME answers. Choose the highest pass rate, and reject paraphrased answers with different wording.",
+        "is_correct": false,
+        "feedback": "Exact string matching is too brittle for generative AI outputs because valid answers can use different wording while preserving the same meaning. A better quality gate evaluates dimensions such as correctness, relevance, and safety against thresholds instead of requiring identical text."
+      },
+      {
+        "letter": "C",
+        "text": "Choose the FM with the lowest token price in Amazon Bedrock. Review several ad hoc prompts manually, and promote the model if the sample responses seem usable.",
+        "is_correct": false,
+        "feedback": "Token price alone does not show whether the model can meet the required quality and safety thresholds. A small ad hoc review is not a repeatable evaluation process and might miss failures that appear in the representative prompt dataset."
+      },
+      {
+        "letter": "D",
+        "text": "Evaluate each candidate FM in Amazon Bedrock on the prompt dataset. Compare quality and safety scores with token usage, and choose the lowest-cost FM that meets the thresholds.",
+        "is_correct": true,
+        "feedback": "This approach is correct because it uses a representative evaluation dataset to measure whether each candidate model meets the application's quality and safety requirements. Comparing those scores with token usage supports a practical price-to-performance decision instead of assuming the largest or cheapest model is best."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "For FM selection, the useful mental model is price-to-performance, not simply model size or list price. Amazon Bedrock model evaluation workflows can test candidate models against prompts that reflect the real workload and can use automatic metrics, human evaluation, or LLM-as-a-judge methods to assess model behavior. See Amazon Bedrock model evaluation [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html] and Model evaluation metrics [https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-metrics.html].\n\nThe selected model should be the least expensive model that still satisfies the required thresholds for the task, such as correctness, relevance, and safety. Token usage matters because FM inference cost is affected by input tokens, output tokens, prompt length, retrieved context, and response length. The AWS model selection guidance also treats capabilities, cost, throughput, API compatibility, and Region as model selection criteria, as described in Supported foundation models in Amazon Bedrock [https://docs.aws.amazon.com/bedrock/latest/userguide/models.html].\n\nMonitoring after release is still important, but operational metrics do not replace evaluation of model quality before promotion. Exact output-string checks are also a poor fit for GenAI regression testing because semantically correct paraphrases can fail even when they are acceptable to users. A repeatable evaluation set with thresholds gives the team a controlled way to compare models and block promotion when quality meaningfully regresses."
+  },
+  {
+    "id": 34,
+    "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A university admissions office's AI engineering team is building an Amazon Bedrock application that drafts scholarship eligibility explanations from documents staged in Amazon S3 before retrieval indexing. The source bucket can contain student identifiers and other sensitive data. The team must find sensitive data in the source documents before ingestion and must enforce responsible AI policies during each production request. The team wants to minimize custom processing code.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Run Amazon Macie on the S3 staging bucket. Configure Amazon Bedrock Guardrails in the production inference flow.",
+        "is_correct": true,
+        "feedback": "Amazon Macie is designed to discover sensitive data in Amazon S3, so it addresses inspection of source documents before they are indexed for retrieval. Amazon Bedrock Guardrails apply safeguards during production inference, so the application can enforce policy controls on prompts and responses."
+      },
+      {
+        "letter": "B",
+        "text": "Run Amazon Bedrock Model Evaluations on the S3 staging bucket. Store flagged records in Amazon DynamoDB for review.",
+        "is_correct": false,
+        "feedback": "Amazon Bedrock Model Evaluations measure model and application behavior against evaluation datasets. They do not scan an S3 bucket for sensitive data before ingestion, and storing records in DynamoDB does not enforce runtime policy on each request."
+      },
+      {
+        "letter": "C",
+        "text": "Create CloudTrail trails for the S3 staging bucket. Use Prompt Management to version the assistant instructions.",
+        "is_correct": false,
+        "feedback": "CloudTrail records AWS API activity for auditing, but it does not inspect document contents for sensitive data. Prompt Management helps create and version reusable prompts, but it does not replace runtime guardrails for safety and sensitive data controls."
+      },
+      {
+        "letter": "D",
+        "text": "Enable SSE-KMS on the S3 staging bucket. Add prompt instructions that require redaction in the system prompt.",
+        "is_correct": false,
+        "feedback": "SSE-KMS protects objects at rest, but it does not identify sensitive content inside source documents. Prompt instructions can guide model behavior, but they are not a runtime safeguard that reliably enforces responsible AI policies."
+      }
+    ],
+    "correct_answers": [
+      "A"
+    ],
+    "explanation": "The requirements involve two different control points: source-data discovery before retrieval indexing and runtime safeguards during inference. Amazon Macie is the appropriate managed service for discovering sensitive data in S3 objects, which helps the team identify documents that need remediation before they become part of the retrieval corpus.\n\nAmazon Bedrock Guardrails are designed for the production application flow, where safeguards can be applied to user prompts and model responses. Guardrails can enforce responsible AI policies such as harmful content controls, denied topics, and sensitive-information handling, as described in Overview of Amazon Bedrock Guardrails safeguards [https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html] and Sensitive information filters for Amazon Bedrock Guardrails [https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html]. Encryption, auditing, and prompt versioning are valuable controls, but they solve different problems: they do not discover sensitive content in S3 and do not enforce model-output policy on every production request. Model evaluation is also important for responsible AI, but evaluation measures behavior before or between releases, while guardrails enforce policy at runtime."
+  },
+  {
+    "id": 35,
+    "domain": "Content Domain 3: Deployment and Orchestration of ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "An event-ticketing platform's ML engineering team hosts a fraud scoring model for checkout transactions. The checkout service must receive a prediction while the customer is waiting, and latency must remain low during busy onsale periods. Traffic volume changes throughout the day, but the model receives requests continuously enough that keeping inference capacity online is acceptable.\n\nWhich deployment target best meets these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Deploy the model to SageMaker Serverless Inference, and accept cold starts after idle traffic periods.",
+        "is_correct": false,
+        "feedback": "SageMaker Serverless Inference is useful when workloads have idle periods or uneven traffic and can tolerate cold starts. The checkout service needs consistently low latency while users are waiting, so cold-start behavior is a poor fit."
+      },
+      {
+        "letter": "B",
+        "text": "Run the model in recurring SageMaker Processing jobs, and have the app read prediction files from Amazon S3.",
+        "is_correct": false,
+        "feedback": "SageMaker Processing jobs are designed for managed data processing, feature engineering, and model evaluation workloads. Running recurring jobs and reading files from Amazon S3 would not provide immediate predictions for live checkout requests."
+      },
+      {
+        "letter": "C",
+        "text": "Deploy the model to a SageMaker AI asynchronous endpoint, and have the app poll for completed outputs.",
+        "is_correct": false,
+        "feedback": "Asynchronous Inference queues requests and returns results later, which is useful for long-running processing when the caller can be notified or poll. The checkout flow needs the prediction before the transaction can continue, so a queued pattern does not meet the interactive requirement."
+      },
+      {
+        "letter": "D",
+        "text": "Deploy the model to a SageMaker AI real-time endpoint, and enable endpoint autoscaling for traffic changes.",
+        "is_correct": true,
+        "feedback": "A SageMaker AI real-time endpoint is intended for interactive inference when an application needs an immediate response. Endpoint autoscaling lets the hosted capacity adjust as request volume changes, while keeping the model available for online calls."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "For an online application that must make a decision in the user's request path, a SageMaker AI real-time endpoint is the appropriate deployment target. Real-time endpoints keep inference infrastructure available so the application can invoke the model and receive a response synchronously.\n\nAutoscaling addresses the separate issue of variable demand by adjusting endpoint capacity as traffic changes. This trades some ongoing compute cost for lower and more predictable latency, which is usually the right tradeoff for checkout, fraud scoring, recommendations, and other interactive workloads.\n\nServerless Inference is better when traffic is intermittent and occasional cold starts are acceptable. Asynchronous Inference is better when requests can be queued and completed later. SageMaker Processing is for managed processing and evaluation jobs, not for serving live predictions to a waiting application. For more deployment target guidance, see SageMaker AI inference deployment options [https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model-options.html]."
+  },
+  {
+    "id": 36,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A wind farm operations team receives turbine telemetry as CSV records from field gateways. The team must transform each record to JSON, drop records that fail validation, and load the curated output into Amazon S3 within a few minutes for downstream feature engineering. The team does not need record replay or multiple custom consumers, and wants to minimize operational overhead.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Run an Amazon EMR Spark Streaming application that transforms the gateway records and writes curated records to Amazon S3.",
+        "is_correct": false,
+        "feedback": "Spark Streaming can transform streaming data, but an EMR application introduces cluster or job operations that are not needed for this simple delivery pipeline. This option is better suited for more complex analytics or reusable Spark logic, not the lowest-overhead CSV-to-JSON stream delivery case."
+      },
+      {
+        "letter": "B",
+        "text": "Schedule an AWS Glue batch ETL job that transforms raw S3 objects and writes curated records to another Amazon S3 prefix.",
+        "is_correct": false,
+        "feedback": "A scheduled batch job can transform data after the raw files have landed in S3, but it is not the most direct way to transform records in the streaming ingestion path. The requirement is to process incoming records within minutes while minimizing operational work, which fits a managed Firehose delivery stream with Lambda transformation better."
+      },
+      {
+        "letter": "C",
+        "text": "Configure Kinesis Data Streams with an AWS Lambda consumer and custom code that writes curated records to Amazon S3.",
+        "is_correct": false,
+        "feedback": "Kinesis Data Streams is appropriate when applications need custom producers or consumers, replay, or multiple consumers. The scenario does not require those capabilities, so this approach adds unnecessary stream management and delivery logic compared with Data Firehose."
+      },
+      {
+        "letter": "D",
+        "text": "Configure Amazon Data Firehose with an AWS Lambda transformation and an Amazon S3 destination for curated records.",
+        "is_correct": true,
+        "feedback": "Amazon Data Firehose is a fully managed service that can buffer streaming records, invoke Lambda for transformation, and deliver the results to Amazon S3. This approach supports simple streaming ETL such as CSV-to-JSON conversion and filtering without requiring the team to operate a stream-processing application."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "Amazon Data Firehose is designed for managed, near-real-time ingestion into destinations such as Amazon S3, Amazon Redshift, Amazon OpenSearch Service, and HTTP endpoints. When the transformation is straightforward, such as converting CSV to JSON, enriching records, or filtering invalid records, Firehose can invoke an AWS Lambda function before delivering the records to the destination.\n\nThe important tradeoff is capability versus operational overhead. Kinesis Data Streams gives more control, including replay and multiple consumers, but it also requires consumer-side processing and destination-writing logic. Spark Streaming on Amazon EMR or AWS Glue is useful for more complex streaming analytics and feature calculations, but it is more than the scenario requires for a simple buffered transform and load pipeline.\n\nFor this use case, Firehose handles buffering, scaling, delivery, and integration with S3, while Lambda handles the record-level transformation. See Transform source data in Amazon Data Firehose [https://docs.aws.amazon.com/firehose/latest/dev/data-transformation.html] for how Firehose invokes Lambda during delivery, and Data transformation status model [https://docs.aws.amazon.com/firehose/latest/dev/data-transformation-status-model.html] for the expected transformation response structure."
+  },
+  {
+    "id": 37,
+    "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A precision agriculture analytics provider runs several containerized ML utilities on the same Amazon ECS cluster by using the EC2 launch type. One evaluator service must invoke an approved Amazon Bedrock foundation model and read an evaluation prompt dataset from a single Amazon S3 prefix. Other services on the cluster must not receive these Bedrock or S3 permissions. The team must avoid embedding long-lived credentials in containers.\n\nWhich solution best meets these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Assign an ECS task role to the evaluator task with scoped Bedrock invoke access and S3 read access to the prefix.",
+        "is_correct": true,
+        "feedback": "This approach gives only the evaluator task the permissions that the evaluator service needs. ECS task roles provide temporary credentials to a specific task, which avoids hard-coded credentials and supports least privilege across services on the same cluster."
+      },
+      {
+        "letter": "B",
+        "text": "Store a Bedrock API key in Secrets Manager and let the evaluator task read the key at container startup.",
+        "is_correct": false,
+        "feedback": "Secrets Manager can protect a secret at rest and control who can retrieve it, but this approach still distributes a bearer credential to the workload. For production AWS workloads, IAM roles with temporary credentials are preferred over API keys for least-privilege authorization."
+      },
+      {
+        "letter": "C",
+        "text": "Add the same Bedrock and S3 permissions to the ECS container instance profile used by all shared cluster nodes.",
+        "is_correct": false,
+        "feedback": "The container instance profile is intended for the ECS agent and host-level operations, not for per-application authorization. Adding application permissions to the shared instance profile can expose the permissions to other workloads on the same cluster, which does not meet least privilege."
+      },
+      {
+        "letter": "D",
+        "text": "Attach the AmazonSageMakerFullAccess managed policy to the evaluator task role and rely on application code checks.",
+        "is_correct": false,
+        "feedback": "A broad managed policy grants more permissions than the evaluator service needs and is not targeted to the stated Bedrock and S3 access pattern. Application code checks are not a substitute for IAM enforcement because other code paths or future changes could bypass those checks."
+      }
+    ],
+    "correct_answers": [
+      "A"
+    ],
+    "explanation": "Least privilege means granting the minimum AWS permissions to the identity that actually performs the work. In this scenario, the evaluator container is the workload that needs access, so the access should be attached to the workload identity, not to every EC2 container instance in the cluster.\n\nFor ECS tasks, a task role lets each task receive AWS temporary credentials for its own role. That design separates application permissions from the instance profile that the ECS agent uses for host-level actions such as pulling images or publishing logs. The result is a cleaner security boundary when multiple services share the same cluster.\n\nAmazon Bedrock production applications should use IAM authorization with scoped permissions instead of embedding API keys or broad managed policies. AWS provides examples for controlling Bedrock model access with IAM in Amazon Bedrock identity-based policy examples [https://docs.aws.amazon.com/bedrock/latest/userguide/security_iam_id-based-policy-examples.html]. For AWS ML workloads that need artifact access in S3, the same principle applies: grant access only to the needed bucket or prefix, as illustrated in SageMaker AI execution roles [https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-roles.html]."
+  },
+  {
+    "id": 38,
+    "domain": "Content Domain 3: Deployment and Orchestration of ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A travel insurance provider's AI engineering team fine-tunes a custom foundation model in Amazon Bedrock with newly reviewed claims conversations each month. The application also uses an Amazon Bedrock knowledge base for policy excerpts, but the policy documents are not changing during this retraining cycle. The team needs the CI/CD process to block poor retrained model versions before traffic moves to the new custom model. Because generated wording can vary between runs, the check must judge response quality for normal cases, edge cases, and key business scenarios rather than require identical text.\n\nWhich approach will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Run unit tests that compare every response with a stored answer string, and promote the custom model only when all strings match.",
+        "is_correct": false,
+        "feedback": "Exact string comparison is a brittle anti-pattern for generative AI regression testing. A retrained model can produce an acceptable answer with different wording, so this approach can reject good model versions or encourage overly rigid prompts."
+      },
+      {
+        "letter": "B",
+        "text": "Run CountTokens on the evaluation prompts after each fine-tuning job, and promote the custom model only when estimated token use decreases.",
+        "is_correct": false,
+        "feedback": "Token counting is useful for estimating or controlling inference cost. It does not measure whether the retrained model gives accurate, safe, or business-appropriate responses for the required scenarios."
+      },
+      {
+        "letter": "C",
+        "text": "Run StartIngestionJob for the application knowledge base after each fine-tuning job, and promote the custom model only when ingestion completes.",
+        "is_correct": false,
+        "feedback": "A knowledge base ingestion job refreshes the retrieval index when source documents change. The scenario requires judging the quality of a newly fine-tuned custom model, and the policy documents are not changing during this retraining cycle."
+      },
+      {
+        "letter": "D",
+        "text": "Run a fixed Bedrock Evaluations prompt set after each fine-tuning job, and promote the custom model only when quality thresholds pass.",
+        "is_correct": true,
+        "feedback": "This approach treats retraining as a versioned model change and adds a quality gate before promotion. A fixed evaluation dataset with threshold-based scoring is appropriate for generative outputs because valid responses can differ in wording while still meeting the required criteria."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "Retraining a generative AI model should be treated as a controlled artifact change in the deployment process. The important mechanism is not to prove that the new model repeats old text exactly, but to verify that the new model meets measurable quality criteria on a stable set of prompts that represent routine cases, edge cases, and business-critical scenarios.\n\nAmazon Bedrock model customization supports creating custom models from training data, and those custom model versions should be evaluated before production promotion. See Custom models in Amazon Bedrock [https://docs.aws.amazon.com/bedrock/latest/userguide/custom-models.html] and Submit a model customization job [https://docs.aws.amazon.com/bedrock/latest/userguide/model-customization-submit.html]. In a CI/CD workflow, a threshold-based evaluation gate aligns with how foundation model responses behave, since semantically correct answers can vary in phrasing.\n\nToken counting is valuable for cost and prompt-size management, but it is not a substitute for quality evaluation. Knowledge base ingestion is the right mechanism when retrieval source documents are added, modified, or deleted, but it does not retrain the foundation model or validate the newly customized model. If the retraining process is orchestrated as a repeatable workflow, services such as SageMaker Pipelines can organize processing, training, evaluation, registration, and deployment steps as a DAG, as described in Define a pipeline [https://docs.aws.amazon.com/sagemaker/latest/dg/define-pipeline.html]."
+  },
+  {
+    "id": 39,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A wildlife conservation research group is preparing a multimodal dataset for a model that classifies animal rescue cases. Each record includes numeric sensor readings, ranger notes, and camera-trap images. The records include a community-stewardship facet that the group wants to audit for bias and a multiclass triage label such as observe, treat, relocate, or release. Before training, an ML engineer must compare the full triage-label distribution between facet values for each modality-specific slice. The engineer needs a metric that captures the overall absolute difference across all label categories, not only representation counts or the rate of one label.\n\nWhich approach will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Calculate Class Imbalance across record counts for each audited facet and modality slice, then oversample smaller facet groups without comparing category-level outcomes.",
+        "is_correct": false,
+        "feedback": "Class Imbalance identifies whether one facet value has fewer or more records than another. Equalizing record counts alone can miss biased triage outcomes, because two facet groups can have similar sample sizes but very different label distributions."
+      },
+      {
+        "letter": "B",
+        "text": "Calculate Total Variation Distance across triage-label distributions for each audited facet and modality slice, then rebalance or add meaning-preserving examples where divergence is high.",
+        "is_correct": true,
+        "feedback": "Total Variation Distance is half the L1-norm difference between outcome distributions for facet values. It sums the absolute differences across label categories and applies the 1/2 factor, so it can compare multiclass distributions across numeric, text, and image slices."
+      },
+      {
+        "letter": "C",
+        "text": "Calculate Difference in Proportions of Labels for each audited facet and modality slice, then rebalance the favorable class while leaving other categories unchanged.",
+        "is_correct": false,
+        "feedback": "Difference in Proportions of Labels focuses on imbalance in positive outcomes between facet values. That approach can be useful for a favorable versus unfavorable label comparison, but it does not measure the full multiclass label distribution requested here."
+      },
+      {
+        "letter": "D",
+        "text": "Calculate BERTScore between ranger notes and reference summaries for each audited facet and modality slice, then rewrite low-scoring notes and reuse the score for image assets.",
+        "is_correct": false,
+        "feedback": "BERTScore evaluates semantic similarity between generated text and reference text by using contextual embeddings. It is not a pre-training bias metric for comparing numeric, text, and image label distributions, and rewriting notes can compromise training-data integrity."
+      }
+    ],
+    "correct_answers": [
+      "B"
+    ],
+    "explanation": "For this scenario, the important distinction is between representation bias and outcome distribution bias. Class Imbalance tells you whether facet values are overrepresented or underrepresented in the dataset, but it does not tell you whether the labels attached to those examples are distributed differently. Difference in Proportions of Labels is narrower because it focuses on differences in positive outcome rates, which is not enough when the target has several meaningful categories.\n\nTotal Variation Distance is appropriate when the engineer needs an aggregate absolute difference between categorical outcome distributions. In a multimodal preparation workflow, the same metric should be applied consistently to modality-specific slices, such as records dominated by numeric measurements, text notes, or image evidence. If a high divergence is found, the safer remediation is to add valid samples, rebalance, or use domain-preserving augmentation rather than changing the intended meaning of existing records. AWS documents these pre-training bias metrics in the SageMaker bias measurement guidance, including how different metrics answer different fairness questions: Measure pretraining bias [https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-measure-data-bias.html]."
+  }
+]

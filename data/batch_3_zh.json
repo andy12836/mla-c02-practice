@@ -1,0 +1,653 @@
+[
+  {
+    "id": 27,
+    "question_zh": "某製藥研究實驗室的 AI 平台團隊以 Amazon ECS 任務的方式，在 EC2 執行個體上執行一個正式環境的摘要服務。該服務透過嵌入於任務定義環境變數中的長期 Amazon Bedrock API 金鑰來呼叫 Amazon Bedrock。同一個 ECS 叢集還託管了多個不相關的後端服務。安全性掃描報告指出該 Bearer Token 已外洩，且在與該長期 Bedrock API 金鑰關聯的 IAM 使用者權限遭縮減後，服務開始收到存取遭拒（Access Denied）錯誤。\n\n團隊應該採取哪兩項行動來修復此問題，同時維持最小權限原則（Least Privilege）？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "移除嵌入的 API 金鑰，並使用 AWS Secrets Manager 保護任何剩餘的應用程式機密資訊。",
+        "feedback_zh": "此選項正確，因為 Bearer Token 與其他憑證不應硬編碼在原始碼、容器映像檔或任務定義中。AWS Secrets Manager 適合用來保護仍需在執行時期擷取的應用程式機密資訊。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "從管理員 IAM 使用者產生新的長期 Amazon Bedrock API 金鑰並重新部署任務。",
+        "feedback_zh": "此選項錯誤，因為長期 API 金鑰是供探索或開發用途，而非用於正式環境工作負載。從管理員 IAM 使用者建立金鑰也會在 Bearer Token 再次外洩時擴大影響範圍（Blast Radius）。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "為 Amazon Bedrock 管理事件啟用 CloudTrail Insights，並繼續使用現有的金鑰。",
+        "feedback_zh": "此選項錯誤，因為 CloudTrail 與 CloudTrail Insights 有助於稽核與異常偵測，無法取代不安全的憑證。繼續使用已外洩的金鑰會讓正式服務依然依賴 Bearer Token，且無法解決最小權限問題。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "以僅授予必要 Bedrock 動作的 ECS Task Role 取代 Amazon Bedrock API 金鑰。",
+        "feedback_zh": "此選項正確，因為 AWS 上的正式環境工作負載應使用 IAM 角色與臨時憑證，而非 Bedrock API 金鑰。ECS Task Role 可將權限限定於特定任務，相較於跨叢集共用的憑證，更能落實最小權限原則。"
+      },
+      {
+        "letter": "E",
+        "text_zh": "將 Amazon Bedrock 叫用權限附加至共用叢集的 ECS 容器執行個體設定檔（Container Instance Profile）。",
+        "feedback_zh": "此選項錯誤，因為 EC2 執行個體設定檔是由 ECS 代理程式使用並套用於容器執行個體層級。在此授予應用程式權限可能會將權限暴露給共用叢集上的多個服務，無法提供任務層級的最小權限。"
+      }
+    ],
+    "explanation_zh": "對於在 AWS 上執行的正式環境應用程式，更安全的做法是依賴具備臨時憑證的 IAM 角色，而非嵌入 Amazon Bedrock API 金鑰。Bedrock API 金鑰屬於 Bearer Token 形式的憑證，任何取得該金鑰的人都能在該金鑰關聯的權限範圍內使用它。以 ECS Task Role 取代金鑰可讓應用程式僅擁有必要的 Bedrock 權限，而移除嵌入的金鑰則能解決立即性的機密外洩問題。\n\n在共用叢集中，區分 ECS Task Role 與 EC2 Instance Profile 至關重要。Instance Profile 支援 ECS 代理程式與主機層級的互動，而 Task Role 則是特定任務的應用程式身分。將 Bedrock 權限放在 Instance Profile 上會使權限邊界過於寬鬆，並可能將存取權授予同一叢集上不相關的工作負載。\n\nCloudTrail 在事件調查期間仍然很有用，因為它可以顯示 Bedrock API 活動以及發出請求的身分，但稽核不能取代憑證修復。團隊應使用 CloudTrail 來驗證發生了什麼事並監控未來的使用情況，同時將應用程式改為使用符合最小權限的執行時期身分。相關 AWS 指引請參閱 Amazon Bedrock IAM 疑難排解 [https://docs.aws.amazon.com/bedrock/latest/userguide/security_iam_troubleshoot.html] 以及使用 AWS CloudTrail 記錄 Amazon Bedrock API 呼叫 [https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點為 AWS 正式環境中 Amazon Bedrock 的安全認證最佳實務與 ECS 權限邊界隔離。關鍵情境是共用 ECS 叢集（EC2 啟動類型）發生嵌入長期 API 金鑰外洩與權限過大/縮減問題，必須在維持最小權限（Least Privilege）下修復憑證管理。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "AWS Secrets Manager 用於安全儲存、輪替與在執行時期擷取應用程式機密。移除硬編碼金鑰並改以 Secrets Manager 管理剩餘機密，直接消除外洩風險，符合題意。"
+        },
+        {
+          "letter": "B",
+          "purpose": "長期 Amazon Bedrock API 金鑰適合開發或測試快速驗證，不建議用於正式環境；以管理員 IAM 使用者產生更違反最小權限原則，不適合本題。"
+        },
+        {
+          "letter": "C",
+          "purpose": "CloudTrail Insights 用於偵測 AWS 帳戶中異常的管理寫入 API 活動，屬於稽核與監控工具，無法修復已外洩的憑證或落實最小權限，不適合本題。"
+        },
+        {
+          "letter": "D",
+          "purpose": "ECS Task Role 為個別 ECS 任務提供 IAM 臨時憑證與細粒度權限隔離。用它取代 API 金鑰可確保只有該摘要任務能存取所需 Bedrock API，完全符合題意。"
+        },
+        {
+          "letter": "E",
+          "purpose": "ECS Container Instance Profile 是給 EC2 主機上的 ECS 代理程式使用的角色。將應用權限綁在此處會讓同叢集其他不相關服務共享權限，違反最小權限，不適合本題。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 28,
+    "question_zh": "某市政府核發許可辦公室的 AI 工程團隊使用 Amazon Bedrock 為分區決議（Zoning Decisions）產生淺顯易懂的摘要。團隊擁有一份包含代表性提示（Prompt）與專家撰寫之參考摘要的評估資料集。只要保留相同語意，不同的措辭皆可接受。團隊希望為已核准的版本建立基準（Baseline），並在提示或模型更新期間自動偵測語意品質迴歸（Regression）。\n\n哪個解決方案能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "建立新的 SageMaker Model Monitor 排程，將 Bedrock 提示與基準約束條件進行比較。",
+        "feedback_zh": "在此考試情境下，SageMaker Model Monitor 並非建議的新監控方式，且它也無法直接評估 Amazon Bedrock 文字生成應用程式的語意相似度。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "在管線中執行 ROUGE-2 評分，並要求與每個已儲存答案具有高二元語法（Bigram）重疊度。",
+        "feedback_zh": "ROUGE-2 衡量生成文字與參考文字之間連續兩個詞組的重疊度。雖然對部分摘要檢查有幫助，但在以語意等價為主要考量時，仍對改寫與同義詞相當敏感。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "執行 CI 測試，透過精確字串比對（Exact String Matching）將每個生成的答案與已儲存的答案進行比較。",
+        "feedback_zh": "精確字串比對對生成式摘要而言過於脆弱，因為正確答案可能使用不同的字詞與句構。此方法會拒絕可接受的改寫，且無法提供有效的語意效能基準。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "使用 Amazon Bedrock Model Evaluations 搭配 BERTScore 閾值，針對參考答案資料集進行評估。",
+        "feedback_zh": "BERTScore 透過上下文嵌入向量（Contextual Embeddings）比較生成文字與參考文字，因此比精確用字差異更適合偵測語意差異。Amazon Bedrock Model Evaluations 可重複執行評估資料集，並提供可與發佈閾值比較的分數。"
+      }
+    ],
+    "explanation_zh": "對於生成式 AI 應用程式，實用的效能基準通常是一組提示、參考回應與量化的品質分數，而非固定的預期輸出字串。當措辭允許變化時，BERTScore 非常適合，因為它使用上下文嵌入向量來比較生成回應與參考回應之間的語意相似度。\n\nAmazon Bedrock Model Evaluations 支援依據測試目標，使用自動化、人工或 LLM-as-a-judge 方法，針對提示資料集評估基礎模型（FM）的行為。團隊可將已核准版本的分數視為基準，並在未來提示或模型更新的分數低於閾值時封鎖或進行調查。請參閱 Amazon Bedrock 模型評估 [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html]。\n\n精確字串比對對大多數 GenAI 迴歸測試而言是一種反模式，因為相同的正確答案可以用多種方式表達。ROUGE 類型的 n-gram 重疊度對某些文字任務有幫助，但在需求是保留意義而非保留詞序時較不可靠。在此情境中，SageMaker Model Monitor 也不是新建 Bedrock 語意品質監控的正確選擇。",
+    "ai_summary": {
+      "key_points": "本題核心考點為生成式 AI（GenAI）的語意品質基準建立與自動化迴歸測試。關鍵需求是針對 Amazon Bedrock 摘要任務，在允許不同措辭（同義改寫）的前提下，比對參考摘要以自動偵測語意品質退化。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "SageMaker Model Monitor 主要用於監控 SageMaker 端點的結構化資料漂移與模型品質，並非針對 Amazon Bedrock 進行語意相似度評估的適合工具，不符合題意。"
+        },
+        {
+          "letter": "B",
+          "purpose": "ROUGE-2 屬於基於字詞 n-gram 重疊度的摘要評估指標，對同義詞與句型改寫敏感，無法準確衡量「措辭不同但語意相同」的需求，不適合本題。"
+        },
+        {
+          "letter": "C",
+          "purpose": "精確字串比對（Exact String Matching）用於確定性輸出測試，在非確定性的 GenAI 摘要場景中會誤判合理的改寫，屬於反模式，不適合本題。"
+        },
+        {
+          "letter": "D",
+          "purpose": "Amazon Bedrock Model Evaluations 提供可重複的模型基準測試工作流程，搭配使用上下文嵌入向量的 BERTScore 可有效衡量語意相似度並設定閾值，完全符合題意。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 29,
+    "question_zh": "某海運航運分析團隊在 Amazon EMR 上執行兩個用於 ML 特徵生成的 Apache Spark 工作負載。夜間的艙單標準化工作流程會啟動一個暫時性（Transient）叢集，將持久輸出寫入 Amazon S3，且即使重新執行失敗的工作也不會違反服務水準目標（SLO）。另一個分析師叢集則在營業時間內持續保持上線，供重複的特徵歷史查詢使用，並具有穩定的 EC2 使用基準。團隊希望在不重寫 Spark 應用程式的情況下，透過選擇適當的購買選項來降低基礎架構成本。\n\n團隊應該採取哪兩項行動？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "針對暫時性 EMR 叢集使用 On-Demand Instances，且僅啟用自動終止（Auto-termination）。",
+        "feedback_zh": "此選項錯誤，因為自動終止雖有助於避免工作完成後的閒置叢集費用，但不會降低執行中的執行個體費率。對於可中斷的暫時性容量，Spot Task Nodes 是更具成本效益的購買選擇。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "針對長期執行 EMR 叢集背後的穩定 EC2 容量使用 Reserved Instances。",
+        "feedback_zh": "此選項正確，因為分析師叢集具有可預測的 EC2 使用基準。Reserved Instances 適合團隊預期會持續穩定使用容量的長期執行叢集。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "針對可重新執行失敗工作的暫時性 EMR Spark 作業使用 Spot Instance 任務節點（Task Nodes）。",
+        "feedback_zh": "此選項正確，因為 EMR 任務節點可使用 Spot Instances 作為臨時容量。夜間工作流程屬於暫時性且可重新執行失敗工作，因此為換取成本節省而承擔中斷風險是可以接受的。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "為提交至 EMR 的 Spark 作業購買 Amazon Bedrock Provisioned Throughput。",
+        "feedback_zh": "此選項錯誤，因為 Bedrock Provisioned Throughput 適用於基礎模型推論容量，並不購買或折扣 Amazon EMR 用於執行 Spark 工作負載的 EC2 運算資源。"
+      },
+      {
+        "letter": "E",
+        "text_zh": "在長期執行的分析師 EMR 叢集中，對所有節點皆使用 Spot Instances。",
+        "feedback_zh": "此選項錯誤，因為 Spot 容量最適合臨時或可中斷的容量。在營業時間內必須保持可用的叢集上全面使用 Spot，會造成可避免的中斷風險。"
+      }
+    ],
+    "explanation_zh": "在 ML 維運中，選擇購買選項應先將穩定的基準使用量與可中斷的突發容量分開。Amazon EMR 叢集執行於 EC2 執行個體上，因此可重新執行失敗工作的暫時性 Spark 工作流程非常適合使用 Spot Task Nodes，而使用量可預測的長期執行叢集則更適合採用承諾型購買方案，例如 Reserved Instances。這遵循了 AWS 針對 ML 服務所描述的相同成本最佳化思維：對可中斷工作使用閒置容量選項，並在利用率可預測時使用承諾型購買方案，詳見 SageMaker AI Managed Spot Training [https://docs.aws.amazon.com/sagemaker/latest/dg/model-managed-spot-training.html] 與 AWS Savings Plans 類型 [https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html]。\n\n自動終止對暫時性 EMR 叢集仍然很有幫助，但它只能避免支付閒置時間的費用，並不會改變叢集執行期間的執行個體購買費率。Amazon Bedrock Provisioned Throughput 是基礎模型推論容量的購買模式，而非用於 Amazon EMR 上的 Apache Spark 作業。在長期執行的分析師叢集中將所有容量都選用 Spot，會增加需要高可用性工作負載的中斷暴露風險，因此與所述的使用模式不符。",
+    "ai_summary": {
+      "key_points": "本題核心考點為 Amazon EMR 的 EC2 購買選項與成本最佳化策略。關鍵在於區分兩種工作負載特性：可容忍中斷重跑的「暫時性夜間批次作業」與需要穩定上線的「營業時間長期分析師叢集」，且不可改寫 Spark 程式碼。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "EMR 自動終止（Auto-termination）用於在叢集閒置時自動關閉以省費，但搭配 On-Demand Instances 並無法降低執行期間的單價，省費效果不如 Spot，不適合本題。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Reserved Instances（RI）透過長期用量承諾為穩定的 EC2 基準容量提供顯著折扣，非常適合營業時間持續穩定運行的分析師 EMR 叢集，符合題意。"
+        },
+        {
+          "letter": "C",
+          "purpose": "EMR Spot Task Nodes（不儲存 HDFS 資料）適合無狀態、可容忍中斷與重試的運算任務。夜間暫時性 Spark 作業可重跑且不影響 SLO，使用 Spot 任務節點最省成本，符合題意。"
+        },
+        {
+          "letter": "D",
+          "purpose": "Amazon Bedrock Provisioned Throughput 是用於保留基礎模型推論吞吐量的計費模式，與 EMR/EC2 上的 Spark 運算完全無關，不適合本題。"
+        },
+        {
+          "letter": "E",
+          "purpose": "將 Spot Instances 套用於長期叢集的所有節點（含 Primary 與 Core 節點）會導致叢集在營業時間中斷或資料遺失，無法滿足可用性需求，不適合本題。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 30,
+    "question_zh": "某法律扶助非營利組織的 AI 工程團隊在 Amazon Bedrock 上營運一個生成式 AI 助理，用於草擬客戶初診摘要。針對相同的初診細節，服務可能產生不同的可接受措辭。在提示（Prompt）變更後，審查人員需要客觀證據來確認摘要仍保持準確、安全且無偏見。在正式環境中，團隊也希望隨著客戶問題與擷取內容（Retrieved Context）的變化來偵測漂移（Drift），並在趨勢超出約定閾值時發出警示。\n\n團隊應該採取哪兩項行動？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "針對異常的寫入 API 活動使用 CloudTrail Insights 事件，並將這些帳戶層級的異常事件設定為 GenAI 應用程式的主要漂移警示。",
+        "feedback_zh": "CloudTrail Insights 偵測的是 AWS 帳戶中管理寫入事件的異常模式，它不會將提示、擷取內容、模型輸出或基於標籤的品質指標與正式環境基準進行比較。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "以 Amazon Bedrock Guardrails 取代模型評估，並將每一次遭封鎖或遮蔽的回應視為準確度與偏見分數。",
+        "feedback_zh": "Amazon Bedrock Guardrails 是在執行時期對提示與回應強制執行安全政策。遭封鎖或遮蔽的回應次數可以是實用的維運訊號，但不能取代針對準確度、相關性、安全性或偏見的評估指標。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "在保留的提示資料集（Held-out Prompt Dataset）上執行 Amazon Bedrock Model Evaluations，並採用允許語意等價措辭的品質與安全標準。",
+        "feedback_zh": "Amazon Bedrock Model Evaluations 可使用自動化指標、人工審查或 LLM 裁判，針對提示資料集評估模型行為。由於 GenAI 輸出具變異性，依標準對語意品質與安全性評分比要求完全相同措辭更合適。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "使用 CloudWatch 生成式 AI 可觀測性（Generative AI Observability）與漂移管線，以追蹤叫用次數、延遲、Token 數、錯誤、輸入與輸出趨勢。",
+        "feedback_zh": "CloudWatch 生成式 AI 可觀測性提供模型叫用與相關執行時期訊號的維運可視性。漂移管線則補強工作負載專屬的比較功能，將正式環境的輸入、擷取內容與輸出與基準比對，並透過 CloudWatch 警示在指標超出閾值時通知維運人員。"
+      },
+      {
+        "letter": "E",
+        "text_zh": "為生成的摘要建立精確比對單元測試，只要標點符號、同義詞或句子順序改變，就拒絕該提示版本。",
+        "feedback_zh": "這是 GenAI 迴歸測試的反模式，因為即使輸出完全可接受，模型回應仍可能有所變化。精確比對會拒絕良好的改寫，且無法衡量安全性、偏見或語意正確性。"
+      }
+    ],
+    "explanation_zh": "在正式環境的 GenAI 監控中，應將「模型評估」與「執行時期可觀測性」分開考量。Amazon Bedrock Model Evaluations 提供可重複的方法，能使用自動評估、人工審查或基於 LLM 的評分方式，針對提示資料集對提示或模型版本進行評分。此方法非常適合非確定性的文字生成，因為測試應判斷回應是否滿足品質與安全標準，而非是否與單一精確字串完全一致。請參閱 Amazon Bedrock 評估 [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html]。\n\nCloudWatch 生成式 AI 可觀測性是正式環境訊號的維運層，涵蓋叫用次數、延遲、Token 使用量、錯誤與追蹤（Traces）。漂移偵測管線則透過將正式環境的輸入、擷取內容與輸出分佈和基準進行比較，並發佈工作負載專屬指標來驅動儀表板與警示，藉此補足這些指標。Guardrails 在執行時期政策強制執行上依然很有價值，但它無法取代評估；而 CloudTrail Insights 聚焦於 API 活動，而非模型行為。更多資訊請參閱 CloudWatch 生成式 AI 可觀測性 [https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GenAI-observability.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點為正式環境 GenAI 應用的雙層治理：變更前的「語意品質與安全評估」及上線後的「執行時期可觀測性與漂移偵測」。關鍵需求包含允許語意等價措辭、驗證準確/安全/無偏見，以及監控輸入與擷取內容漂移並觸發警示。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "CloudTrail Insights 用於偵測 AWS 帳戶管理面 API 寫入的異常活動，無法監控 GenAI 的提示、擷取內容或輸出品質漂移，不適合本題。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Amazon Bedrock Guardrails 用於在推論執行時期即時攔截或遮蔽違規內容，屬於安全防護機制而非離線/發佈前的準確度與偏見評估工具，無法取代模型評估。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Amazon Bedrock Model Evaluations 支援自動化指標、人工審查與 LLM-as-a-judge，能在允許語意等價措辭下客觀驗證提示變更後的準確、安全與無偏見表現，符合題意。"
+        },
+        {
+          "letter": "D",
+          "purpose": "CloudWatch Generative AI Observability 追蹤叫用、延遲、Token 與錯誤等維運指標，結合漂移管線比對輸入/擷取內容/輸出基準並觸發 CloudWatch Alarms，完全符合正式環境漂移監控需求。"
+        },
+        {
+          "letter": "E",
+          "purpose": "精確字串比對單元測試無法適應 GenAI 的非確定性輸出，會誤殺合理的同義改寫，且無法衡量安全與偏見，不適合本題。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 31,
+    "question_zh": "某區域性影片審查平台在 Amazon SageMaker AI 即時端點（Real-time Endpoint）上執行一個神經網路模型。該端點使用 GPU 執行個體，在互動式審查工作流程中對上傳的片段進行分類。近期的負載測試顯示，該端點符合延遲目標，但 GPU 使用率持續偏低，且單次推論成本高於團隊預算。此模型僅用於推論，團隊希望優先評估一個能提供更佳性價比的執行個體系列。\n\nML 工程師應該採取哪項行動？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "在變更正式環境流量之前，將端點移至記憶體最佳化（Memory Optimized）CPU 執行個體。",
+        "feedback_zh": "記憶體最佳化 CPU 執行個體適用於記憶體容量或記憶體頻寬為瓶頸的情境。本題描述的是加速器使用率低且單次推論成本高，而非記憶體壓力，因此這不是最佳起點。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "在變更正式環境流量之前，針對該端點評估基於 AWS Inferentia 的執行個體。",
+        "feedback_zh": "AWS Inferentia 專為高效能、低成本的 ML 推論而設計。由於此工作負載僅執行推論且目前的 GPU 執行個體未充分利用，優先評估推論最佳化執行個體系列是最佳的第一步。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "在變更正式環境流量之前，將端點移至更大型的一般用途（General Purpose）CPU 執行個體。",
+        "feedback_zh": "更大型的一般用途 CPU 執行個體或許能減少加速器支出，但無法直接針對高吞吐量神經網路推論進行最佳化。如果模型仰賴加速推論硬體，此方法還可能導致無法達成延遲目標。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "在變更正式環境流量之前，針對該端點評估基於 AWS Trainium 的執行個體。",
+        "feedback_zh": "AWS Trainium 專為深度學習訓練工作負載（特別是超大型模型）設計。本情境中的端點並不訓練模型，因此選擇訓練最佳化系列並非推論成本最佳化的最佳選擇。"
+      }
+    ],
+    "explanation_zh": "對於 SageMaker AI 即時推論，選擇執行個體系列應符合主要工作負載特性與實際量測的瓶頸。AWS Inferentia 是專為高吞吐量與低成本的推論所打造，而 AWS Trainium 則是為訓練深度學習模型所打造。當端點僅提供預測服務且 GPU 容量未充分利用時，在切換正式環境流量前，先針對推論最佳化加速器系列進行基準測試是合理的做法。\n\n重要的維運原則是不要僅憑 CPU、GPU 或加速器等標籤來變更容量，而應量測延遲、吞吐量、使用率與單次推論成本，再選擇能滿足工作負載需求的最小配置。SageMaker AI 在部署模型進行推論 [https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model-options.html] 與最佳化推論成本 [https://docs.aws.amazon.com/sagemaker/latest/dg/inference-cost-optimization.html] 中詳細說明了推論部署選擇與執行個體最佳化。\n\n其他選項較不符合所述的推論特性。Trainium 對應的是訓練而非正式環境推論端點；一般用途與記憶體最佳化 CPU 系列對某些模型可能可行，但當目標是為加速型神經網路推論工作負載追求更佳性價比時，它們並非理想的首選。EC2 執行個體系列命名模型彙整於 Amazon EC2 執行個體類型名稱 [https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-type-names.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點為 SageMaker AI 即時推論端點的硬體選型與性價比最佳化。關鍵情境是神經網路模型僅用於推論、延遲達標但 GPU 使用率低且推論成本過高，需選擇最合適優先評估的執行個體家族。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "記憶體最佳化 CPU 執行個體（如 R 系列）適用於記憶體容量或頻寬受限的工作負載，無法解決神經網路加速器使用率低與推論成本高的問題，不適合本題。"
+        },
+        {
+          "letter": "B",
+          "purpose": "AWS Inferentia（Inf1/Inf2 系列）是 AWS 專為高吞吐、低成本深度學習推論設計的專用加速器，最適合取代未充分利用的高價 GPU 進行推論性價比評估，符合題意。"
+        },
+        {
+          "letter": "C",
+          "purpose": "大型一般用途 CPU 執行個體（如 M 系列）缺乏針對神經網路推論的專用硬體加速，可能導致延遲無法達標且性價比不佳，不適合本題。"
+        },
+        {
+          "letter": "D",
+          "purpose": "AWS Trainium（Trn1 系列）是 AWS 專為大規模深度學習「訓練」打造的加速器，而非用於純推論端點的成本最佳化，不適合本題。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 32,
+    "question_zh": "某線上生鮮市集的 ML 平台團隊正在 Amazon SageMaker AI 即時端點上驗證新的商品排序模型。影子測試（Shadow Test）會將部分即時請求樣本傳送至候選模型，而面向消費者的結果仍由現行模型提供。發佈標準要求候選模型必須符合團隊的延遲與錯誤率上限。測試開始後，正式變體（Production Variant）的指標維持健康，但影子變體（Shadow Variant）的延遲高於正式變體，且出現更多模型錯誤。\n\nML 工程師接下來應該怎麼做？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "保留目前的正式變體，並在升級（Promotion）之前先調查影子變體的問題。",
+        "feedback_zh": "影子測試的設計目的就是在不將候選回應回傳給使用者的情況下，揭露候選模型的問題。影子變體出現較高延遲與更多模型錯誤代表候選模型未達發佈標準，因此應維持現行正式變體運作並調查候選模型。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "因為測試期間面向消費者的回應未受影響，所以直接將影子變體升級至正式環境。",
+        "feedback_zh": "面向消費者的回應穩定是預期現象，因為影子測試期間仍由正式變體回傳結果。這並不能證明候選模型已準備就緒，因為影子指標已顯示延遲與錯誤問題。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "將兩個模型都移至多模型端點（Multi-model Endpoint），並重新執行相同的正式環境流量。",
+        "feedback_zh": "多模型端點可提升多模型的託管效率，但它並非判斷失敗候選模型是否可升級的機制。改變託管模式無法解決影子驗證中已觀察到的延遲與模型錯誤。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "將影子流量抽樣比例提高至 100%，並繼續回傳正式變體的回應。",
+        "feedback_zh": "增加複製流量雖可獲得更多觀察資料，但無法解決候選模型現有的延遲與錯誤率問題。當候選模型已經違反發佈標準時，傳送更多複製請求只會增加成本與負載，無助於安全升級。"
+      }
+    ],
+    "explanation_zh": "在 SageMaker AI 影子測試中，正式環境流量會被複製一份送到影子變體，讓團隊能觀察候選模型在真實請求下的表現。關鍵設計重點在於只有正式變體的回應會回傳給呼叫端，因此測試期間使用者體驗正常並不代表候選模型本身健康。\n\n工程師應將叫用次數、延遲、模型錯誤、基礎架構使用率以及擷取的輸入/輸出紀錄等維運訊號，與工作負載的驗收標準進行比對。如果影子變體的延遲或錯誤表現比正式變體差，安全的決策是讓正式變體繼續提供服務，並在升級前進行調查。影子測試是以額外的推論成本來換取更低的發佈風險，因為它讓候選模型承受真實流量，同時避免候選回應影響使用者。更多細節請參閱 SageMaker AI 文件：使用正式與影子變體進行模型驗證 [https://docs.aws.amazon.com/sagemaker/latest/dg/model-validation.html] 以及監控影子測試儀表板 [https://docs.aws.amazon.com/sagemaker/latest/dg/shadow-tests-view-monitor-edit-dashboard.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點為 Amazon SageMaker AI 影子測試（Shadow Testing）的運作機制與發佈決策邏輯。關鍵在於理解影子測試不會把候選模型結果回傳給使用者，因此決策必須依據影子變體本身的延遲與錯誤率指標是否達標。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "在影子變體未達延遲與錯誤率發佈標準時，維持現有正式變體服務並調查候選模型問題，正是影子測試降低上線風險的標準處理流程，符合題意。"
+        },
+        {
+          "letter": "B",
+          "purpose": "影子測試期間消費者看到的是正式變體的結果，使用者體驗無異常不代表候選模型正常；忽略影子指標直接升級會將故障帶入正式環境，不適合本題。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Multi-model Endpoint（MME）用於在共用容器上動態載入大量模型以節省託管成本，與解決單一候選模型的延遲或錯誤問題無關，不適合本題。"
+        },
+        {
+          "letter": "D",
+          "purpose": "將影子流量拉高至 100% 在候選模型已明顯違反發佈標準時只會徒增運算成本與負載，無法修復模型本身的延遲與錯誤，不適合本題。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 33,
+    "question_zh": "某醫療保險支付機構的會員服務 AI 團隊正在為一個生成式 AI 應用程式挑選 Amazon Bedrock 基礎模型（FM），該應用程式用於摘要申訴文件並為審查人員草擬簡短說明。團隊擁有一份包含領域專家（SME）撰寫之預期答案的代表性提示資料集。所選模型必須滿足最低的正確性、相關性與安全性閾值，同時維持合理的推論成本。團隊希望在升級部署前建立一套可重複的選型流程。\n\n哪種方法最能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "選擇所需 AWS 區域中規模最大的可用 FM。發佈後透過監控 CloudWatch 叫用次數、延遲與應用程式錯誤來驗證此選擇。",
+        "feedback_zh": "當較小的模型就能以更低成本滿足任務需求時，盲目選擇最大模型是一種反模式。CloudWatch 維運指標在正式環境中很有用，但叫用次數、延遲與錯誤無法在升級前證明正確性、相關性或安全性。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "測試每個候選 FM，要求輸出必須與 SME 答案進行精確字串比對。選擇通過率最高的模型，並拒絕措辭不同的改寫答案。",
+        "feedback_zh": "精確字串比對對生成式 AI 輸出而言過於脆弱，因為有效答案可能使用不同措辭但保留相同意義。更好的品質把關方式是依據閾值評估正確性、相關性與安全性等維度，而非要求字句完全相同。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "選擇 Amazon Bedrock 中 Token 單價最低的 FM。手動檢視幾個臨時提示，如果樣本回應看起來可用就進行升級。",
+        "feedback_zh": "單憑 Token 價格無法證明模型是否能達到所需的品質與安全閾值。小規模的臨時手動審查並非可重複的評估流程，且可能遺漏在代表性提示資料集中會出現的失敗案例。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "在 Amazon Bedrock 中使用該提示資料集評估每個候選 FM。比較品質與安全分數以及 Token 使用量，選擇符合閾值且成本最低的 FM。",
+        "feedback_zh": "此方法正確，因為它使用具代表性的評估資料集來衡量每個候選模型是否滿足應用程式的品質與安全需求。將這些分數與 Token 使用量並陳比較，能支援務實的性價比決策，而非假設最大或最便宜的模型就是最好的。"
+      }
+    ],
+    "explanation_zh": "在選擇基礎模型（FM）時，有效的思維模式是「性價比（Price-to-Performance）」，而不只是模型規模或表定價格。Amazon Bedrock 模型評估工作流程可針對反映真實工作負載的提示來測試候選模型，並可使用自動指標、人工評估或 LLM-as-a-judge 方法來評量模型行為。請參閱 Amazon Bedrock 模型評估 [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html] 與模型評估指標 [https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-metrics.html]。\n\n最終選定的模型應是能滿足任務所需閾值（例如正確性、相關性與安全性）的最具成本效益模型。Token 使用量之所以重要，是因為 FM 推論成本取決於輸入 Token、輸出 Token、提示長度、擷取內容與回應長度。AWS 的模型選型指引也將能力、成本、吞吐量、API 相容性與區域列為選型標準，詳見 Amazon Bedrock 支援的基礎模型 [https://docs.aws.amazon.com/bedrock/latest/userguide/models.html]。\n\n發佈後的監控仍然重要，但維運指標無法取代升級前的模型品質評估。精確輸出字串檢查也不適合 GenAI 迴歸測試，因為語意正確的改寫即使使用者可接受，仍可能判定失敗。一套具備閾值的可重複評估資料集能讓團隊以受控方式比較模型，並在品質顯著退化時阻止升級。",
+    "ai_summary": {
+      "key_points": "本題核心考點為 Amazon Bedrock 基礎模型（FM）的系統化選型與性價比（Price-to-Performance）權衡。關鍵需求是利用具 SME 參考答案的提示資料集建立可重複的評估流程，在確保正確性、相關性與安全性達標的前提下控制推論成本。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "直接選最大模型容易造成不必要的成本浪費，而 CloudWatch 叫用/延遲/錯誤指標屬於上線後的系統維運監控，無法在發佈前驗證內容品質與安全性，不適合本題。"
+        },
+        {
+          "letter": "B",
+          "purpose": "精確字串比對無法包容生成式 AI 合理的語意等價改寫，會造成大量誤判，不適合用來評估摘要與說明草擬任務。"
+        },
+        {
+          "letter": "C",
+          "purpose": "僅依最低 Token 單價挑選並做臨時手動抽檢，既無法確保品質與安全達標，也缺乏客觀可重複的評估流程，不適合本題。"
+        },
+        {
+          "letter": "D",
+          "purpose": "透過 Amazon Bedrock 模型評估在代表性提示資料集上量化各候選模型的品質、安全分數與 Token 消耗，選出達標且總成本最低的模型，完全符合性價比與可重複選型原則。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 34,
+    "question_zh": "某大學招生辦公室的 AI 工程團隊正在建置一個 Amazon Bedrock 應用程式，從暫存於 Amazon S3 的文件（在建立檢索索引前）草擬獎學金資格說明。來源儲存貯體可能包含學生識別資訊與其他敏感資料。團隊必須在擷取匯入（Ingestion）前找出來源文件中的敏感資料，並必須在每次正式環境請求期間強制執行負責任的 AI 政策。團隊希望盡量減少自訂處理程式碼。\n\n哪個解決方案能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "在 S3 暫存儲存貯體上執行 Amazon Macie，並在正式環境推論流程中設定 Amazon Bedrock Guardrails。",
+        "feedback_zh": "Amazon Macie 專為探索 Amazon S3 中的敏感資料而設計，因此能解決文件在建立檢索索引前的檢查需求。Amazon Bedrock Guardrails 則在正式環境推論期間套用安全防護，讓應用程式能對提示與回應強制執行政策控管。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "在 S3 暫存儲存貯體上執行 Amazon Bedrock Model Evaluations，並將標記的紀錄儲存至 Amazon DynamoDB 以供審查。",
+        "feedback_zh": "Amazon Bedrock Model Evaluations 是用來針對評估資料集衡量模型與應用程式行為，它不會在匯入前掃描 S3 儲存貯體中的敏感資料，且將紀錄存入 DynamoDB 也不會在每次請求時強制執行執行時期政策。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "為 S3 暫存儲存貯體建立 CloudTrail 追蹤（Trails），並使用 Prompt Management 對助理指示進行版本控制。",
+        "feedback_zh": "CloudTrail 記錄 AWS API 活動以供稽核，但不會檢查文件內容是否包含敏感資料。Prompt Management 有助於建立及版本化可重複使用的提示，但不能取代用於安全性與敏感資料控管的執行時期 Guardrails。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "在 S3 暫存儲存貯體上啟用 SSE-KMS，並在系統提示（System Prompt）中加入要求遮蔽敏感資料的提示指示。",
+        "feedback_zh": "SSE-KMS 可保護靜態物件，但無法識別來源文件中的敏感內容。提示指示雖可引導模型行為，但並非能可靠強制執行負責任 AI 政策的執行時期安全防護機制。"
+      }
+    ],
+    "explanation_zh": "本題需求涵蓋兩個不同的控管點：建立檢索索引前的「來源資料探索」，以及推論期間的「執行時期安全防護」。Amazon Macie 是探索 S3 物件中敏感資料的適當受管服務，可協助團隊在文件進入檢索語料庫前識別出需要修復的文件。\n\nAmazon Bedrock Guardrails 則專為正式環境應用程式流程設計，可將安全防護套用於使用者提示與模型回應。Guardrails 能強制執行負責任的 AI 政策，例如有害內容控管、禁止主題與敏感資訊處理，詳見 Amazon Bedrock Guardrails 安全防護概覽 [https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html] 與 Amazon Bedrock Guardrails 的敏感資訊篩選器 [https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html]。加密、稽核與提示版本控制皆為重要控管措施，但它們解決的是不同問題：無法探索 S3 中的敏感內容，也無法在每次正式請求中強制執行模型輸出政策。模型評估對負責任的 AI 同樣重要，但評估是在發佈前或版本間衡量行為，而 Guardrails 則是在執行時期強制落實政策。",
+    "ai_summary": {
+      "key_points": "本題核心考點為 RAG/GenAI 架構中的兩個關鍵安全控管點，且需盡量減少自訂程式碼（使用受管服務）：(1) 匯入知識庫前掃描 S3 中的 PII/敏感資料；(2) 正式環境每次推論請求時強制落實負責任的 AI 政策。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Amazon Macie 負責自動探索與分類 S3 中的敏感資料（PII）；Amazon Bedrock Guardrails 負責在推論執行時期強制過濾有害內容、敏感資訊與禁止主題。兩者皆為受管服務，完全符合題意。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Amazon Bedrock Model Evaluations 用於評估模型品質，無法掃描 S3 敏感資料；DynamoDB 是 NoSQL 資料庫，無法在推論時強制執行 AI 安全政策，不適合本題。"
+        },
+        {
+          "letter": "C",
+          "purpose": "CloudTrail 用於稽核 AWS API 呼叫而非檢查檔案內容；Prompt Management 用於管理提示範本與版本，無法強制執行執行時期安全防護，不適合本題。"
+        },
+        {
+          "letter": "D",
+          "purpose": "SSE-KMS 負責 S3 靜態加密，無法辨識檔案內是否含敏感資料；僅靠 System Prompt 指令要求遮蔽容易被提示注入繞過，缺乏可靠的執行時期強制力，不適合本題。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 35,
+    "question_zh": "某活動售票平台的 ML 工程團隊為結帳交易託管了一個詐欺評分模型。結帳服務必須在顧客等待期間即時收到預測結果，且在熱門開賣時段也必須維持低延遲。流量在一天之中會有所變化，但模型持續穩定收到請求，因此保持推論容量常駐在線是可以接受的。\n\n哪個部署目標最能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "將模型部署至 SageMaker Serverless Inference，並接受閒置流量期間後的冷啟動（Cold Starts）。",
+        "feedback_zh": "SageMaker Serverless Inference 適合有閒置時段或不規則流量、且能容忍冷啟動的工作負載。結帳服務在使用者等待時需要持續低延遲，因此冷啟動行為並不合適。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "在定期執行的 SageMaker Processing 作業中執行模型，並讓應用程式從 Amazon S3 讀取預測檔案。",
+        "feedback_zh": "SageMaker Processing 作業是專為受管資料處理、特徵工程與模型評估工作負載設計。執行定期作業並從 Amazon S3 讀取檔案無法為即時結帳請求提供立即預測。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "將模型部署至 SageMaker AI 非同步端點（Asynchronous Endpoint），並讓應用程式輪詢（Poll）已完成的輸出。",
+        "feedback_zh": "Asynchronous Inference 會將請求排入佇列並稍後回傳結果，適合長時間處理且呼叫端可接收通知或輪詢的情境。結帳流程在交易繼續前就需要預測結果，因此佇列模式不符合互動式需求。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "將模型部署至 SageMaker AI 即時端點（Real-time Endpoint），並啟用端點自動擴展（Endpoint Autoscaling）以因應流量變化。",
+        "feedback_zh": "SageMaker AI 即時端點專為應用程式需要立即回應的互動式推論而設計。端點自動擴展能讓託管容量隨著請求量變化自動調整，同時保持模型隨時可用於線上呼叫。"
+      }
+    ],
+    "explanation_zh": "對於必須在使用者請求路徑中做出決策的線上應用程式，SageMaker AI 即時端點（Real-time Endpoint）是適當的部署目標。即時端點會讓推論基礎架構保持在線，使應用程式能夠同步叫用模型並立即獲得回應。\n\n自動擴展（Autoscaling）則解決了需求波動的獨立問題，能隨著流量變化調整端點容量。這以一定的持續運算成本換取更低且更可預測的延遲，對結帳、詐欺評分、推薦系統與其他互動式工作負載而言通常是正確的權衡。\n\nServerless Inference 較適合間歇性流量且可接受偶爾冷啟動的情境；Asynchronous Inference 適合可排隊稍後完成的請求；SageMaker Processing 則用於受管處理與評估作業，而非為等待中的應用程式提供即時預測。更多部署目標指引請參閱 SageMaker AI 推論部署選項 [https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model-options.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點為 Amazon SageMaker AI 四種主要推論/執行選項的選型比較。關鍵需求是結帳流程的互動式同步低延遲（不可接受冷啟動）、高流量尖峰彈性伸縮，且流量持續穩定可接受常駐容量。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "SageMaker Serverless Inference 適合間歇性、有閒置期且能容忍冷啟動延遲的工作負載，不符合結帳時持續低延遲的需求，不適合本題。"
+        },
+        {
+          "letter": "B",
+          "purpose": "SageMaker Processing 用於批次資料前處理、特徵工程或離線模型評估，無法提供同步即時的線上推論 API，不適合本題。"
+        },
+        {
+          "letter": "C",
+          "purpose": "SageMaker Asynchronous Inference 適合大型酬載（最高 1GB）與長處理時間（最高 1 小時）、採佇列非同步處理的場景，不適合需即時回應的結帳互動流程。"
+        },
+        {
+          "letter": "D",
+          "purpose": "SageMaker Real-time Endpoint 提供常駐在線、低延遲的同步推論，搭配 Endpoint Autoscaling 可自動因應熱門開賣時段的流量暴增，完全符合題意。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 36,
+    "question_zh": "某風力發電場維運團隊從現場閘道器接收 CSV 格式的渦輪機遙測紀錄。團隊必須將每筆紀錄轉換為 JSON、捨棄未通過驗證的紀錄，並在幾分鐘內將整理後的輸出載入至 Amazon S3，供下游特徵工程使用。團隊不需要紀錄重播（Replay）或多個自訂取用者，且希望將維運負擔降至最低。\n\n哪個解決方案能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "執行 Amazon EMR Spark Streaming 應用程式，轉換閘道器紀錄並將整理後的紀錄寫入 Amazon S3。",
+        "feedback_zh": "Spark Streaming 雖能轉換串流資料，但 EMR 應用程式會帶來此簡單傳遞管線所不需要的叢集或作業維運負擔。此選項較適合複雜分析或可重複使用的 Spark 邏輯，而非最低負擔的 CSV 轉 JSON 串流傳遞情境。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "排程執行 AWS Glue 批次 ETL 作業，轉換原始 S3 物件並將整理後的紀錄寫入另一個 Amazon S3 前綴（Prefix）。",
+        "feedback_zh": "排程批次作業只能在原始檔案落地至 S3 後才進行轉換，並非在串流擷取路徑中直接轉換紀錄的最直接方式。本題要求在數分鐘內處理傳入紀錄並將維運降至最低，採用受管的 Firehose 傳遞串流搭配 Lambda 轉換更為合適。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "設定 Kinesis Data Streams 搭配 AWS Lambda 取用者與自訂程式碼，將整理後的紀錄寫入 Amazon S3。",
+        "feedback_zh": "Kinesis Data Streams 適用於應用程式需要自訂產生者或取用者、資料重播或多個取用者的情境。本題並不需要這些功能，相較於 Data Firehose，此做法會增加不必要的串流管理與傳遞寫入邏輯。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "設定 Amazon Data Firehose，搭配 AWS Lambda 轉換並將 Amazon S3 設為整理後紀錄的目的地。",
+        "feedback_zh": "Amazon Data Firehose 是全受管服務，可緩衝串流紀錄、叫用 Lambda 進行轉換，並將結果傳遞至 Amazon S3。此方法支援簡單的串流 ETL（如 CSV 轉 JSON 與過濾），無需團隊維運串流處理應用程式。"
+      }
+    ],
+    "explanation_zh": "Amazon Data Firehose 專為受管、近即時（Near-real-time）的資料擷取而設計，可將資料傳遞至 Amazon S3、Amazon Redshift、Amazon OpenSearch Service 與 HTTP 端點等目的地。當轉換邏輯單純（例如將 CSV 轉為 JSON、擴充紀錄或過濾無效紀錄）時，Firehose 可在將紀錄傳遞至目的地前自動叫用 AWS Lambda 函式。\n\n此處的重要權衡在於「功能彈性」與「維運負擔」。Kinesis Data Streams 提供更高的控制力，包括資料重播與多個取用者，但也需要自行維護取用端處理與目的地寫入邏輯。Amazon EMR 或 AWS Glue 上的 Spark Streaming 適合更複雜的串流分析與特徵計算，但對於簡單的緩衝轉換與載入管線而言過於繁重。\n\n在此使用案例中，Firehose 負責緩衝、擴展、傳遞與 S3 整合，而 Lambda 負責單筆紀錄層級的轉換。關於 Firehose 在傳遞期間如何叫用 Lambda，請參閱在 Amazon Data Firehose 中轉換來源資料 [https://docs.aws.amazon.com/firehose/latest/dev/data-transformation.html]；關於預期的轉換回應結構，請參閱資料轉換狀態模型 [https://docs.aws.amazon.com/firehose/latest/dev/data-transformation-status-model.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點為 AWS 近即時串流資料擷取與輕量轉換（Streaming ETL）的架構選型。關鍵條件包含：CSV 轉 JSON 與驗證過濾、數分鐘內寫入 S3、不需要重播或多取用者，且要求最低維運負擔。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Amazon EMR Spark Streaming 適合複雜的大規模分散式串流分析與狀態計算，但需管理叢集與作業，對單純格式轉換與過濾而言維運負擔過高，不適合本題。"
+        },
+        {
+          "letter": "B",
+          "purpose": "AWS Glue 批次 ETL 作業適合定期處理已存在 S3 的批次檔案，而非在串流擷取路徑上近即時（數分鐘內）進行輕量轉換與傳遞，不適合本題。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Amazon Kinesis Data Streams 適合需要低於秒級延遲、資料重播（Replay）或多個獨立取用者的場景，但需自行處理分片管理與寫入 S3 的程式碼，維運高於 Firehose，不適合本題。"
+        },
+        {
+          "letter": "D",
+          "purpose": "Amazon Data Firehose 是全受管的近即時傳遞服務，內建緩衝、自動擴展、Lambda 單筆轉換/過濾整合與原生 S3 輸出，維運負擔最低，完全符合題意。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 37,
+    "question_zh": "某精準農業分析供應商使用 EC2 啟動類型，在同一個 Amazon ECS 叢集上執行數個容器化 ML 公用程式。其中一個評估器服務（Evaluator Service）必須叫用已核准的 Amazon Bedrock 基礎模型，並從單一 Amazon S3 前綴讀取評估提示資料集。叢集上的其他服務不得取得這些 Bedrock 或 S3 權限。團隊也必須避免在容器中嵌入長期憑證。\n\n哪個解決方案最能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "為評估器任務指派一個 ECS Task Role，並授予限定範圍的 Bedrock 叫用權限與該 S3 前綴的讀取權限。",
+        "feedback_zh": "此方法僅授予評估器任務該服務所需的權限。ECS Task Role 為特定任務提供臨時憑證，既能避免硬編碼憑證，也能在共用同一叢集的多個服務之間落實最小權限原則。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "將 Bedrock API 金鑰儲存於 Secrets Manager，並讓評估器任務在容器啟動時讀取該金鑰。",
+        "feedback_zh": "Secrets Manager 雖可保護靜態機密並控管誰能擷取，但此做法仍會將 Bearer 憑證分發給工作負載。對於 AWS 正式環境工作負載，使用具備臨時憑證的 IAM 角色比 API 金鑰更適合落實最小權限授權。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "將相同的 Bedrock 與 S3 權限新增至所有共用叢集節點使用的 ECS 容器執行個體設定檔（Container Instance Profile）。",
+        "feedback_zh": "容器執行個體設定檔是用於 ECS 代理程式與主機層級操作，而非個別應用程式授權。將應用程式權限加入共用的執行個體設定檔，會將權限暴露給同一叢集上的其他工作負載，不符合最小權限原則。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "將 AmazonSageMakerFullAccess 受管政策附加至評估器任務角色，並依賴應用程式程式碼檢查來控管存取。",
+        "feedback_zh": "過於寬鬆的受管政策授予的權限遠超評估器服務所需，且未針對所述的 Bedrock 與 S3 存取模式進行限定。應用程式程式碼檢查無法取代 IAM 強制控管，因為其他程式碼路徑或未來變更可能繞過這些檢查。"
+      }
+    ],
+    "explanation_zh": "最小權限原則（Least Privilege）是指僅將最少的 AWS 權限授予實際執行工作的身分。在此情境中，評估器容器是唯一需要存取的工作負載，因此存取權限應附加於該工作負載身分，而非附加於叢集中的每一個 EC2 容器執行個體。\n\n對於 ECS 任務而言，Task Role 可讓每個任務接收屬於自己角色的 AWS 臨時憑證。這種設計將應用程式權限與 ECS 代理程式用於主機層級動作（例如拉取映像檔或發佈日誌）的執行個體設定檔（Instance Profile）分離。當多個服務共用同一叢集時，這能建立更清晰的安全邊界。\n\nAmazon Bedrock 正式環境應用程式應使用具備限定範圍權限的 IAM 授權，而非嵌入 API 金鑰或使用過於寬泛的受管政策。AWS 在 Amazon Bedrock 身分型政策範例 [https://docs.aws.amazon.com/bedrock/latest/userguide/security_iam_id-based-policy-examples.html] 中提供了以 IAM 控制 Bedrock 模型存取的範例。對於需要存取 S3 成品的 AWS ML 工作負載，同樣適用此原則：僅授予所需儲存貯體或前綴的存取權，如 SageMaker AI 執行角色 [https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-roles.html] 所示。",
+    "ai_summary": {
+      "key_points": "本題核心考點為 Amazon ECS（EC2 啟動類型）共用叢集中的細粒度 IAM 權限隔離與最小權限實作。關鍵需求是只讓特定評估器服務存取指定 Bedrock 模型與單一 S3 前綴，不外溢給其他服務，且不使用長期憑證。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "ECS Task Role 專為個別任務提供臨時 IAM 憑證與應用程式級權限隔離，搭配限定特定 Bedrock 模型與單一 S3 前綴的政策，完全符合最小權限與無長期憑證需求。"
+        },
+        {
+          "letter": "B",
+          "purpose": "AWS Secrets Manager 適合管理外部服務密鑰，但對 AWS 原生服務（如 Bedrock）仍分發長期 Bearer API 金鑰，不如直接使用 IAM 臨時憑證安全，不適合本題。"
+        },
+        {
+          "letter": "C",
+          "purpose": "ECS Container Instance Profile 套用於 EC2 主機層級（供 ECS Agent 使用），將業務權限放於此會讓同叢集所有服務共用，破壞隔離性，不適合本題。"
+        },
+        {
+          "letter": "D",
+          "purpose": "AmazonSageMakerFullAccess 屬於過度寬鬆的受管政策且非針對 Bedrock/S3 精準授權；以應用程式碼檢查替代 IAM 控管也無法防止權限濫用，不適合本題。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 38,
+    "question_zh": "某旅遊保險供應商的 AI 工程團隊每月使用新審查的理賠對話，在 Amazon Bedrock 中微調（Fine-tune）一個自訂基礎模型。該應用程式也使用 Amazon Bedrock Knowledge Base 來提供保單條款摘錄，但在此次重新訓練週期中保單文件並未變更。團隊需要 CI/CD 流程在將流量切換至新的自訂模型之前，先阻擋表現不佳的重新訓練模型版本。由於每次執行產生的措辭可能不同，該檢查必須針對一般情境、邊界案例（Edge Cases）與關鍵業務場景評估回應品質，而非要求字句完全相同。\n\n哪種方法能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "執行單元測試將每個回應與已儲存的答案字串比對，只有在所有字串完全相符時才升級自訂模型。",
+        "feedback_zh": "精確字串比對是生成式 AI 迴歸測試的脆弱反模式。重新訓練的模型可能以不同措辭產生可接受的答案，因此此做法會誤拒良好的模型版本或迫使提示變得過度僵化。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "在每次微調作業後對評估提示執行 CountTokens，只有在預估 Token 使用量減少時才升級自訂模型。",
+        "feedback_zh": "計算 Token 數有助於預估或控制推論成本，但無法衡量重新訓練的模型在必要情境中是否給出準確、安全或符合業務需求的回應。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "在每次微調作業後對應用程式知識庫執行 StartIngestionJob，只有在匯入完成時才升級自訂模型。",
+        "feedback_zh": "知識庫匯入作業（Ingestion Job）是在來源文件變更時用來更新檢索索引。本情境需要評估新微調自訂模型的品質，且保單文件在此次重新訓練週期中並未變更。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "在每次微調作業後執行一組固定的 Bedrock Evaluations 提示集，只有在通過品質閾值時才升級自訂模型。",
+        "feedback_zh": "此方法將重新訓練視為版本化的模型變更，並在升級前加入品質閘門（Quality Gate）。固定評估資料集搭配基於閾值的評分非常適合生成式輸出，因為有效回應的措辭可以不同，但仍需符合既定標準。"
+      }
+    ],
+    "explanation_zh": "重新訓練生成式 AI 模型應被視為部署流程中受控的成品變更。關鍵機制並非證明新模型能一字不差地重現舊文字，而是驗證新模型在一組涵蓋常規情境、邊界案例與關鍵業務場景的穩定提示集上，是否達到可量化的品質標準。\n\nAmazon Bedrock 模型自訂功能支援從訓練資料建立自訂模型，且這些自訂模型版本在升級至正式環境前都應經過評估。請參閱 Amazon Bedrock 中的自訂模型 [https://docs.aws.amazon.com/bedrock/latest/userguide/custom-models.html] 與提交模型自訂作業 [https://docs.aws.amazon.com/bedrock/latest/userguide/model-customization-submit.html]。在 CI/CD 工作流程中，基於閾值的評估閘門符合基礎模型回應的特性，因為語意正確的答案在措辭上本就可能有所變化。\n\nToken 計數對成本與提示長度管理很有價值，但無法取代品質評估。知識庫匯入則是在新增、修改或刪除檢索來源文件時的正確機制，但它既不會重新訓練基礎模型，也無法驗證新自訂的模型。若要將重新訓練流程編排為可重複的工作流程，可使用如 SageMaker Pipelines 等服務，將處理、訓練、評估、註冊與部署步驟組織成 DAG，詳見定義管線 [https://docs.aws.amazon.com/sagemaker/latest/dg/define-pipeline.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點為 Amazon Bedrock 自訂微調模型（Fine-tuned Custom Model）的 CI/CD 品質閘門（Quality Gate）設計。關鍵在於每次微調後需自動驗證一般、邊界與業務場景的語意品質（允許措辭變化），且須排除無關的知識庫更新或 Token 計算干擾。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "精確字串比對單元測試無法適應 GenAI 每次生成措辭的合理變異，容易誤擋表現良好的微調模型版本，不適合本題。"
+        },
+        {
+          "letter": "B",
+          "purpose": "CountTokens API 用於估算輸入或提示的 Token 數量以評估成本與上下文長度限制，與衡量模型回答品質無關，不適合本題。"
+        },
+        {
+          "letter": "C",
+          "purpose": "StartIngestionJob API 用於在來源文件異動時同步更新 Amazon Bedrock Knowledge Base 的向量索引；本題保單文件未變動且目標是驗證微調模型品質，不適合本題。"
+        },
+        {
+          "letter": "D",
+          "purpose": "在 CI/CD 中針對固定評估提示集執行 Amazon Bedrock Model Evaluations 並設定品質閾值閘門，能客觀驗證微調後模型的語意與業務表現再決定是否升級，完全符合題意。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 39,
+    "question_zh": "某野生動物保育研究團隊正在為一個動物救援案件分類模型準備多模態（Multimodal）資料集。每筆紀錄皆包含數值感測器讀數、巡守員筆記與自動相機影像。這些紀錄包含團隊想要稽核偏見的「社區共管（Community-stewardship）」面向（Facet），以及多類別檢傷分類標籤（例如觀察、治療、遷移或野放）。在訓練之前，ML 工程師必須針對每個模態專屬切片（Modality-specific Slice），比較不同面向值之間的完整檢傷分類標籤分佈。工程師需要一個能捕捉所有標籤類別整體絕對差異的指標，而不只是樣本數代表性或單一標籤的比率。\n\n哪種方法能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "針對每個受稽核面向與模態切片計算 Class Imbalance（類別不平衡），接著對較小的面向群組進行過採樣（Oversample），而不比較各類別的結果分佈。",
+        "feedback_zh": "Class Imbalance 辨識的是一個面向值的紀錄數是否比另一個多或少。僅平衡紀錄數量可能會遺漏偏頗的檢傷結果，因為兩個面向群組即使樣本數相近，其標籤分佈仍可能大不相同。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "針對每個受稽核面向與模態切片計算檢傷標籤分佈的 Total Variation Distance（TVD），接著在差異過高處進行重新平衡或補充保留語意的樣本。",
+        "feedback_zh": "Total Variation Distance 是不同面向值之間結果分佈 L1 範數差異的一半。它會加總所有標籤類別的絕對差異並乘以 1/2，因此能跨數值、文字與影像切片比較多類別標籤分佈。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "針對每個受稽核面向與模態切片計算 Difference in Proportions of Labels（DPL），接著僅重新平衡有利類別而保持其他類別不變。",
+        "feedback_zh": "Difference in Proportions of Labels 聚焦於不同面向值之間正向結果的不平衡。此方法適合用於比較有利與不利標籤的二元情境，但無法衡量本題要求的完整多類別標籤分佈。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "針對每個受稽核面向與模態切片，計算巡守員筆記與參考摘要之間的 BERTScore，接著改寫低分筆記並將該分數套用於影像資產。",
+        "feedback_zh": "BERTScore 是利用上下文嵌入向量來評估生成文字與參考文字之間的語意相似度，並非用於比較數值、文字與影像標籤分佈的訓練前偏見指標，且改寫筆記會破壞訓練資料的完整性。"
+      }
+    ],
+    "explanation_zh": "在此情境中，關鍵在於區分「代表性偏見（Representation Bias）」與「結果分佈偏見（Outcome Distribution Bias）」。Class Imbalance（CI）只能告訴你各面向值在資料集中是否過度代表或代表不足，但無法告訴你附加在這些樣本上的標籤分佈是否不同。Difference in Proportions of Labels（DPL）的範圍則較窄，因為它聚焦於正向結果比率的差異，當目標變數具有多個具意義的類別時並不夠用。\n\n當工程師需要衡量類別型結果分佈之間的整體絕對差異時，Total Variation Distance（TVD）是最適當的指標。在多模態資料準備工作流程中，應將相同的指標一致地套用於各模態專屬切片（例如以數值量測、文字筆記或影像證據為主的紀錄）。如果發現高度分歧，較安全的修復方式是補充有效樣本、重新平衡或使用保留領域意義的資料擴增，而不是竄改現有紀錄的原意。AWS 在 SageMaker 偏見衡量指引中詳細說明了這些訓練前偏見指標，包括不同指標如何回答不同的公平性問題：衡量訓練前偏見 [https://docs.aws.amazon.com/sagemaker/latest/dg/clarify-measure-data-bias.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點為 Amazon SageMaker Clarify 的訓練前偏見指標（Pre-training Bias Metrics）選型。關鍵需求是針對「多類別（Multiclass）」標籤，比較不同受稽核面向（Facet）在各模態切片中「完整標籤分佈的整體絕對差異」，而非僅看樣本數或單一正向標籤比例。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Class Imbalance（CI）只衡量各面向值的樣本數量差距（代表性偏見），無法偵測樣本數相近但多類別標籤分佈不同的情況，不適合本題。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Total Variation Distance（TVD）計算兩面向群組間多類別標籤分佈之 L1 絕對差異總和的一半，專為比較完整多類別分佈差異而設計，完全符合題意。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Difference in Proportions of Labels（DPL）衡量不同面向值獲得「單一正向/有利標籤」的比例差距，適用於二元分類情境，無法捕捉完整多類別分佈差異，不適合本題。"
+        },
+        {
+          "letter": "D",
+          "purpose": "BERTScore 是 NLP 語意相似度評估指標，並非資料集偏見稽核指標，無法套用於數值與影像切片，且任意改寫原始筆記會損害資料真實性，不適合本題。"
+        }
+      ]
+    }
+  }
+]

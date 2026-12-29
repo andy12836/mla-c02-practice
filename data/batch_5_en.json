@@ -1,0 +1,483 @@
+[
+  {
+    "id": 53,
+    "domain": "Content Domain 3: Deployment and Orchestration of ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A wildlife conservation nonprofit's computer vision team trained a PyTorch image segmentation model in an on-premises GPU environment. The team wants to host the model in AWS without retraining it. Field biologists upload large drone images in bursts after surveys. Each inference request can take minutes, and the application can store completed predictions for later review rather than returning an immediate response.\n\nWhich deployment approach will meet these requirements with the LEAST client-side orchestration?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Import the model artifacts by using Amazon Bedrock Custom Model Import and invoke the model through the Bedrock API.",
+        "is_correct": false,
+        "feedback": "Amazon Bedrock Custom Model Import is intended for supported customized foundation models that are invoked through Amazon Bedrock. A PyTorch image segmentation model for drone imagery is better hosted through SageMaker AI with a compatible inference image."
+      },
+      {
+        "letter": "B",
+        "text": "Run scheduled SageMaker AI batch transform jobs that scan the upload bucket and write prediction files to Amazon S3.",
+        "is_correct": false,
+        "feedback": "Batch transform is useful for offline scoring of datasets, but it is job oriented rather than an always-available inference endpoint. Scheduling scans of a bucket adds orchestration delay and operational work for per-upload predictions."
+      },
+      {
+        "letter": "C",
+        "text": "Package the model artifacts with a compatible inference image and deploy a SageMaker AI real-time endpoint with autoscaling.",
+        "is_correct": false,
+        "feedback": "SageMaker AI real-time endpoints are appropriate for interactive workloads where clients wait for low-latency HTTPS responses. Autoscaling can adjust endpoint capacity, but it does not change the synchronous request pattern that the application is trying to avoid."
+      },
+      {
+        "letter": "D",
+        "text": "Package the model artifacts with a compatible inference image and deploy a SageMaker AI asynchronous inference endpoint.",
+        "is_correct": true,
+        "feedback": "SageMaker AI asynchronous inference is designed for requests that can be queued and processed without a live client connection. This approach lets the team bring an externally trained model by packaging artifacts with suitable inference code and returning results later, which matches bursty large image requests."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "SageMaker AI can host models that were not trained in SageMaker AI when the model artifacts and inference code are packaged for hosting. The SageMaker AI deployment overview [https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model-get-started.html] describes the model artifact and container image flow for creating hosted inference endpoints, and Use your own inference code [https://docs.aws.amazon.com/sagemaker/latest/dg/your-algorithms-inference-code.html] explains how custom inference code and containers support outside-trained models.\n\nFor a workload that can wait for results, asynchronous inference trades immediate responses for managed queuing and later output handling. That design reduces client-side connection management while still letting the team use its externally trained PyTorch model.\n\nA real-time endpoint optimizes for low-latency HTTPS calls, so autoscaling does not change the synchronous invocation contract. Scheduled batch transform can score files, but it is an offline job pattern rather than an endpoint-style request interface. Amazon Bedrock Custom Model Import [https://docs.aws.amazon.com/bedrock/latest/userguide/model-customization-import-model.html] is valuable for supported customized foundation models, but the scenario describes a conventional computer vision model that fits SageMaker hosting."
+  },
+  {
+    "id": 54,
+    "domain": "Content Domain 3: Deployment and Orchestration of ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A digital media studio's AI engineering team is building an Amazon Bedrock application that drafts localized marketing copy. The application must choose among approved prompt versions, call foundation models, and pass intermediate outputs through a managed workflow at request time. The team wants to build, test, and deploy the orchestration with the least custom coordination code.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Build the runtime orchestration in AWS CodePipeline, and promote prompt versions through deployment stages.",
+        "is_correct": false,
+        "feedback": "AWS CodePipeline can orchestrate CI/CD stages for application and artifact releases. It does not provide the request-time workflow execution that is needed to route prompts and call foundation models during each application interaction."
+      },
+      {
+        "letter": "B",
+        "text": "Build the runtime orchestration in Amazon Bedrock Flows, and invoke the deployed prompt versions from the flow.",
+        "is_correct": true,
+        "feedback": "Amazon Bedrock Flows is designed for building, testing, and deploying generative AI workflows that connect prompts, foundation models, and other workflow steps. This approach keeps the request-time orchestration inside a managed Bedrock capability instead of requiring custom coordination code."
+      },
+      {
+        "letter": "C",
+        "text": "Build the runtime orchestration in Amazon SageMaker Pipelines, and invoke the prompt versions from pipeline steps.",
+        "is_correct": false,
+        "feedback": "Amazon SageMaker Pipelines is intended for automating ML development workflows such as data processing, training, evaluation, and deployment. It is not the best fit for request-time orchestration of Bedrock prompts and foundation model calls in an interactive GenAI application."
+      },
+      {
+        "letter": "D",
+        "text": "Build the runtime orchestration as a SageMaker multi-container endpoint, and route prompts to separate containers.",
+        "is_correct": false,
+        "feedback": "A SageMaker multi-container endpoint is a model hosting pattern for serving containers on a SageMaker endpoint. It does not natively orchestrate Amazon Bedrock prompt versions and foundation model calls as a managed GenAI workflow."
+      }
+    ],
+    "correct_answers": [
+      "B"
+    ],
+    "explanation": "Amazon Bedrock Flows is the best fit when the application needs managed, request-time orchestration for a generative AI workflow. A flow can connect Bedrock capabilities such as prompts and foundation model invocations so the team can build, test, and deploy the GenAI workflow without writing all of the control logic itself. See Amazon Bedrock Flows [https://docs.aws.amazon.com/en_en/bedrock/latest/userguide/flows.html].\n\nSageMaker Pipelines and AWS CodePipeline are orchestration tools, but they solve different problems. SageMaker Pipelines is purpose-built for ML development and deployment workflows, while CodePipeline coordinates software release stages. They are useful in CI/CD, but they are not the managed runtime path for choosing prompts and invoking Bedrock foundation models for each user request. See Amazon SageMaker Pipelines [https://docs.aws.amazon.com/sagemaker/latest/dg/pipelines.html] and SageMaker AI workflow orchestration [https://docs.aws.amazon.com/sagemaker/latest/dg/workflows.html].\n\nA SageMaker multi-container endpoint is a hosting strategy for model containers, not a Bedrock GenAI workflow orchestrator. Use SageMaker endpoint patterns when the main decision is how to host models for inference. Use Bedrock Flows when the main decision is how to coordinate prompts, model calls, and workflow logic in a Bedrock-based application."
+  },
+  {
+    "id": 55,
+    "domain": "Content Domain 3: Deployment and Orchestration of ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A university admissions office's automation team is building an Amazon Bedrock AgentCore assistant that helps applicants estimate financial aid. The assistant can call an AWS Lambda tool through AgentCore Gateway. The tool needs the applicant's program, residency status, and household size. Applicants often provide only some of these values in the first message. The team wants the assistant to gather the missing values during the same conversation, avoid calling the tool with incomplete input, and avoid retaining applicant details after the conversation ends.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Index example aid forms in a Bedrock knowledge base, and retrieve similar completed forms before invoking the aid-estimate tool.",
+        "is_correct": false,
+        "feedback": "A knowledge base supports retrieval-augmented generation from external documents. It does not manage per-applicant tool parameters or ensure that required fields have been collected before a tool invocation."
+      },
+      {
+        "letter": "B",
+        "text": "Configure the Lambda function with default placeholder fields, and let users correct the estimate after the tool returns a result.",
+        "is_correct": false,
+        "feedback": "Calling the tool with placeholder inputs is an anti-pattern because the result can be misleading and may trigger downstream actions with invalid state. The agent should collect the required values before invoking the tool instead of repairing an avoidable bad call."
+      },
+      {
+        "letter": "C",
+        "text": "Define required fields in the tool input schema, and prompt the agent to ask for missing values before invoking the aid-estimate tool.",
+        "is_correct": true,
+        "feedback": "This approach lets the agent recognize which tool parameters are required and gather missing values before the Lambda tool is called. The values can remain part of the active conversation context without being saved as durable memory after the interaction ends."
+      },
+      {
+        "letter": "D",
+        "text": "Write each provided field to AgentCore Memory as long-term records, and retrieve the records before invoking the aid-estimate tool.",
+        "is_correct": false,
+        "feedback": "AgentCore Memory is useful when an agent needs durable information across sessions or future interactions. The requirement is limited to the current conversation and explicitly avoids retaining applicant details after the conversation ends."
+      }
+    ],
+    "correct_answers": [
+      "C"
+    ],
+    "explanation": "For an agent that calls tools, state management often starts with keeping track of the parameters required for the next action. The tool definition should describe the expected inputs, mark the necessary values as required, and give descriptions that help the model extract those values from the user's messages.\n\nWhen a required value is missing, the agent can use the conversation context to ask a follow-up question before calling the tool. This is different from using AgentCore Memory, which is intended for state that must persist beyond the current interaction, as described in Amazon Bedrock AgentCore Memory [https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html]. For transient conversation context, the runtime session model is a better fit because session context is isolated to the active interaction, as discussed in Amazon Bedrock AgentCore Runtime sessions [https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-sessions.html].\n\nA knowledge base is designed for retrieval from documents, not for validating that a specific user's tool arguments are complete. Supplying placeholder values is also unsafe because it moves an incomplete state into the tool layer and forces the application to recover after producing a potentially incorrect result."
+  },
+  {
+    "id": 56,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A clinical genomics lab's ML engineering team stores de-identified sequencing metadata and fine-tuning JSONL files in Amazon S3. The security team requires encryption at rest, control over the encryption key policy, and an audit trail of key use. The data must remain in the S3 data lake for Athena exploration and SageMaker AI training.\n\nWhich storage configuration should the team use?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Enable default bucket encryption on the S3 bucket with SSE-KMS and a customer managed KMS key.",
+        "is_correct": true,
+        "feedback": "This option encrypts objects at rest while allowing the team to control access through a customer managed KMS key policy. AWS KMS key usage can be audited, which supports the requirement for a key-use audit trail while keeping the data in Amazon S3."
+      },
+      {
+        "letter": "B",
+        "text": "Copy the dataset to an encrypted Amazon EFS file system and mount it from training jobs inside the VPC.",
+        "is_correct": false,
+        "feedback": "This option moves the primary dataset out of the S3 data lake, which conflicts with the requirement to keep the data available in Amazon S3 for Athena and SageMaker AI workflows. Amazon EFS can be useful for shared file access, but it is not the best fit for retaining an S3-centered lake architecture."
+      },
+      {
+        "letter": "C",
+        "text": "Enable default bucket encryption on the S3 bucket with SSE-S3 and Amazon S3 managed keys.",
+        "is_correct": false,
+        "feedback": "This option encrypts objects at rest, but the keys are managed by Amazon S3 rather than controlled through a customer managed KMS key policy. It does not provide the same level of key policy control or KMS key-use auditing required by the security team."
+      },
+      {
+        "letter": "D",
+        "text": "Transition the S3 objects to S3 Standard-IA with a lifecycle policy after ingestion.",
+        "is_correct": false,
+        "feedback": "This option can reduce storage cost for objects that are accessed less frequently, but it does not address customer control over encryption keys. A storage class transition is a cost and access-pattern decision, not a replacement for an encryption configuration."
+      }
+    ],
+    "correct_answers": [
+      "A"
+    ],
+    "explanation": "For an S3 data lake that must satisfy encryption-at-rest and key governance requirements, SSE-KMS with a customer managed KMS key is the appropriate configuration. It keeps the data in Amazon S3 for services such as Athena and SageMaker AI, while using AWS KMS for key policy control and key-use auditing.\n\nSSE-S3 is still server-side encryption, but it uses keys managed by Amazon S3, so it does not provide the same customer-managed key policy control. Storage class changes such as S3 Standard-IA address cost optimization for infrequently accessed data, but they do not satisfy key governance requirements by themselves. Moving the data to a file system such as Amazon EFS changes the storage architecture and is unnecessary when the workload is centered on an S3 data lake.\n\nThe broader decision pattern is to separate storage access pattern from compliance controls. Use S3 storage classes and lifecycle policies for cost and access-frequency tradeoffs, and use S3 encryption settings with AWS KMS when compliance requires customer-managed keys and auditability. For more information, see Using server-side encryption with Amazon S3 [https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingEncryption.html] and Choosing the right Amazon S3 storage class [https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html]."
+  },
+  {
+    "id": 57,
+    "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A boutique language-learning platform's AI engineering team is selecting one of several Amazon Bedrock foundation models for an application that gives written feedback on student essays. The team has an evaluation dataset of prompts and SME-written ideal responses. Early trials show that the largest model gives the strongest feedback but has higher latency and token cost, while smaller models are faster and cheaper but may miss some feedback criteria. The team must make a release decision that balances quality, latency, and cost before production deployment.\n\nWhich solution will best meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Deploy the largest candidate model first, cap generated output tokens, and use production feedback to decide whether latency and cost are acceptable.",
+        "is_correct": false,
+        "feedback": "The largest model might satisfy quality goals, but this approach assumes that the extra cost and latency are justified. Capping output length can reduce token usage, but it can also reduce completeness and does not provide a pre-release comparison across candidate models."
+      },
+      {
+        "letter": "B",
+        "text": "Run Amazon Bedrock Model Evaluations for each candidate, combine scores with token-cost and latency data, and select a model that meets thresholds.",
+        "is_correct": true,
+        "feedback": "This approach measures model behavior against the team's own evaluation dataset before deployment. Combining quality scores with token-cost and latency measurements supports a defensible price-performance decision instead of choosing the largest or cheapest model by assumption."
+      },
+      {
+        "letter": "C",
+        "text": "Compare candidates by ROUGE-1 unigram overlap only, choose the highest-scoring model, and estimate token cost after the model is deployed.",
+        "is_correct": false,
+        "feedback": "ROUGE-1 measures unigram overlap, which can be useful for some text-generation tasks but is limited for evaluating semantic feedback quality. This approach also delays cost estimation and latency assessment until after deployment, which does not support a balanced release decision."
+      },
+      {
+        "letter": "D",
+        "text": "Choose the smallest candidate model from pricing data, increase retrieved context for answer quality, and measure failures after production release.",
+        "is_correct": false,
+        "feedback": "Selecting only from pricing data prioritizes cost without confirming that the model meets the quality threshold. Increasing context can also raise input token cost and latency, and waiting until after release does not satisfy the need for a pre-production decision."
+      }
+    ],
+    "correct_answers": [
+      "B"
+    ],
+    "explanation": "For generative AI model selection, the practical engineering question is not simply which model is best or cheapest. The better approach is to define quality thresholds with an evaluation dataset, measure candidate models against those thresholds, and then compare the models by latency and token-driven cost.\n\nAmazon Bedrock Model Evaluations can use automated metrics, human evaluation, or an LLM-as-a-judge approach to assess dimensions such as correctness, relevance, safety, and task-specific criteria. That quality signal should be paired with token counts or actual cost data, because prompts, retrieved context, and generated responses all contribute to inference cost.\n\nLatency should also be measured directly because smaller models are often faster, but a smaller model is not useful if it fails the workload's quality bar. AWS describes the same measurement-oriented mindset for generative inference tradeoffs in SageMaker AI generative inference recommendations [https://docs.aws.amazon.com/sagemaker/latest/dg/generative-ai-inference-recommendations.html]. If production requests later vary widely in complexity, Amazon Bedrock intelligent prompt routing [https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html] can be considered, but this scenario first requires a controlled comparison of candidate models before release."
+  },
+  {
+    "id": 58,
+    "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A professional sports analytics group trains a neural network on Amazon SageMaker AI to predict player injury risk from time-series data. A recent training run met the target validation metric, but the job took much longer than expected and used more GPU hours than the budget allows. Some team members want to move directly to a larger multi-instance GPU configuration for the next run. The ML engineer needs to choose a practical next step that supports an informed tradeoff among model quality, training duration, and cost.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Move the training job to a larger distributed GPU cluster and compare only the final validation metric when the run finishes.",
+        "is_correct": false,
+        "feedback": "This is incorrect because a larger distributed configuration can reduce wall-clock time but can also increase total cost if the workload does not scale efficiently. Comparing only the final metric does not reveal whether the extra compute improved convergence speed enough to justify the expense."
+      },
+      {
+        "letter": "B",
+        "text": "Increase the number of training epochs on the same instance type and review only the final validation metric after training.",
+        "is_correct": false,
+        "feedback": "This is incorrect because more epochs generally increase training time and cost. If the model already reached the target validation metric, adding epochs without checking convergence curves can waste compute or increase overfitting risk."
+      },
+      {
+        "letter": "C",
+        "text": "Apply quantization and pruning to the trained model before starting the next training job with the same training configuration.",
+        "is_correct": false,
+        "feedback": "This is incorrect because quantization and pruning are mainly used to reduce model size and inference resource requirements. These techniques do not by themselves identify whether the current training job is slow because of underutilized hardware, inefficient data loading, or unnecessary training steps."
+      },
+      {
+        "letter": "D",
+        "text": "Run an instrumented baseline that logs validation metrics in MLflow and resource utilization in CloudWatch before changing the setup.",
+        "is_correct": true,
+        "feedback": "This is the correct approach because the team needs evidence about convergence behavior and compute utilization before spending more on larger infrastructure. MLflow can track training metrics and parameters across runs, while CloudWatch can show whether CPU, GPU, memory, or disk resources are bottlenecks."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "When a training job is too slow or expensive, the first engineering step is usually to measure before optimizing. Tracking validation metrics, loss curves, hyperparameters, and artifacts with tools such as MLflow helps determine whether the model keeps improving, plateaus early, or regresses across runs. CloudWatch metrics add the infrastructure view, such as whether compute resources are saturated or idle.\n\nScaling to larger or distributed GPU infrastructure can be the right answer for some workloads, but it is not automatically cost effective. The useful comparison is not only final accuracy; it is the relationship among accuracy, convergence time, resource utilization, and total training cost. AWS describes SageMaker AI training as a workflow where you choose resources, monitor training progress, and evaluate cost-related tradeoffs in Train a Model with Amazon SageMaker AI [https://docs.aws.amazon.com/sagemaker/latest/dg/train-model.html]. AWS also discusses how larger or distributed training configurations should be evaluated for speedup and cost/performance in Distributed training scenarios [https://docs.aws.amazon.com/sagemaker/latest/dg/distributed-training-scenarios.html].\n\nThe larger cluster option is a plausible but premature optimization because it may reduce elapsed time while increasing spend. Increasing epochs biases the tradeoff toward longer training without evidence that validation performance will improve. Quantization and pruning are valuable compression techniques, especially for deployment efficiency, but they do not answer the training-time question unless the team has already identified a model-size or compute bottleneck that those techniques address."
+  },
+  {
+    "id": 59,
+    "domain": "Content Domain 3: Deployment and Orchestration of ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A retail pharmacy chain's ML platform team deploys an image classification model on an Amazon SageMaker AI serverless endpoint. The workload has long idle periods, but customers expect low latency during store opening hours. The team enables provisioned concurrency for the endpoint and wants Application Auto Scaling to add and remove provisioned concurrency as traffic changes.\n\nWhich scaling signal should the team use?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Configure target tracking based on utilization of the endpoint's provisioned concurrency.",
+        "is_correct": true,
+        "feedback": "This scaling signal matches the capacity unit that the team wants Application Auto Scaling to adjust. It helps scale provisioned concurrency according to how much of the initialized serverless capacity is being used."
+      },
+      {
+        "letter": "B",
+        "text": "Configure target tracking based on CPU utilization of the serving compute.",
+        "is_correct": false,
+        "feedback": "CPU utilization can be useful as a custom signal for some instance-based deployments. For serverless inference, the underlying compute is abstracted, so CPU utilization is not the right signal for provisioned concurrency usage."
+      },
+      {
+        "letter": "C",
+        "text": "Configure target tracking based on concurrent requests per deployed model.",
+        "is_correct": false,
+        "feedback": "Concurrent request signals can be useful in some SageMaker AI hosting patterns. For autoscaling serverless provisioned concurrency, the scaling signal should represent use of provisioned concurrency."
+      },
+      {
+        "letter": "D",
+        "text": "Configure target tracking based on invocations per hosting instance for the endpoint.",
+        "is_correct": false,
+        "feedback": "This scaling signal fits an instance-based SageMaker AI endpoint model. A serverless endpoint does not expose capacity as a customer-managed fleet of hosting instances."
+      }
+    ],
+    "correct_answers": [
+      "A"
+    ],
+    "explanation": "For SageMaker AI serverless inference, provisioned concurrency keeps serving capacity initialized so requests can avoid cold-start latency. When Application Auto Scaling changes that capacity, the scaling signal should describe how heavily the provisioned concurrency is being used.\n\nInstance-oriented signals, such as invocations per hosting instance or CPU utilization, use the wrong mental model for serverless hosting. The team is not scaling a visible fleet of endpoint instances; the team is scaling a serverless concurrency setting. Concurrent request signals can be useful in other SageMaker AI hosting configurations, but they are not the best fit when the operational goal is to adjust provisioned concurrency.\n\nSee the SageMaker AI documentation for autoscaling provisioned concurrency on serverless endpoints [https://docs.aws.amazon.com/sagemaker/latest/dg/serverless-endpoints-autoscale.html] and the broader guidance on choosing scaling policy metrics [https://docs.aws.amazon.com/sagemaker/latest/dg/endpoint-auto-scaling-add-code-define.html]."
+  },
+  {
+    "id": 60,
+    "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A maritime logistics platform's AI engineering team uses a large general-purpose foundation model to classify support emails into routing categories and extract shipment identifiers. The team has a stable set of approved labeled examples for the task. Prompt engineering with the large model meets the accuracy target, but inference latency and token cost are too high for peak traffic. The team wants to preserve task quality while reducing ongoing inference cost.\n\nWhich fine-tuning strategy should the team use?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Continue pre-training the current large FM on the email archive. Compare routing accuracy and token cost with the current prompt.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because continued pre-training is better suited to adapting a model to broad domain language, especially when using unlabeled text. It does not directly optimize the model for the labeled classification and extraction behavior, and it keeps the same large model cost profile."
+      },
+      {
+        "letter": "B",
+        "text": "Add more few-shot examples to the current large FM prompt. Compare routing accuracy and token cost with the shorter prompt.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because adding examples to the prompt can improve behavior, but it increases input tokens for every request. The scenario already states that prompt engineering meets accuracy, so increasing prompt length works against the cost and latency objective."
+      },
+      {
+        "letter": "C",
+        "text": "Use a knowledge base to retrieve similar past emails at inference. Compare routing accuracy and token cost with the current prompt.",
+        "is_correct": false,
+        "feedback": "This option is incorrect because retrieval is most useful when the model needs external or frequently changing knowledge. For a stable supervised routing and extraction task, retrieval can add context tokens and operational complexity without directly reducing model size or inference cost."
+      },
+      {
+        "letter": "D",
+        "text": "Fine-tune a smaller supported FM on the labeled email examples. Compare quality and token cost with the current large FM.",
+        "is_correct": true,
+        "feedback": "This option is correct because the task is narrow, stable, and backed by labeled examples. A smaller model that is fine-tuned for the specific routing and extraction task can often meet the accuracy requirement with lower latency and token cost than a larger general-purpose model."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "When a workload is narrow, stable, and has approved labeled examples, fine-tuning a smaller supported FM is a practical way to trade broad general capability for task-specific efficiency. The smaller model does not need to solve every possible language task; it needs to reliably classify emails and extract fields that follow known patterns.\n\nThis is different from continued pre-training, which teaches a model more about a domain's language distribution but does not necessarily teach the exact desired input-output behavior. It is also different from adding more few-shot prompt examples, which may improve accuracy but increases input tokens on every call. Retrieval augmented generation is valuable when answers depend on changing external content, but it is not the main lever for reducing cost on a stable labeled classification task.\n\nThe team should still measure the tradeoff instead of assuming the smallest model is good enough. Amazon Bedrock supports model customization for selected models and use cases, and Amazon Bedrock model evaluation can compare candidate models on workload-specific prompts and metrics. For more information, see Customize your model to improve its performance for your use case [https://docs.aws.amazon.com/bedrock/latest/userguide/model-customization.html] and Evaluate model performance using Amazon Bedrock [https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation.html]."
+  },
+  {
+    "id": 61,
+    "domain": "Domain 4: Operating, Monitoring, and Securing ML and AI Solutions",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A commercial real estate brokerage's AI team runs an AWS Lambda application that calls Amazon Bedrock to draft property listing summaries. During a security review, the team discovers a long-term Amazon Bedrock API key committed to the application repository and copied into multiple deployment environments. The team must reduce credential exposure, support least privilege, and avoid static bearer tokens in production.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Store the long-term Bedrock API key in AWS Secrets Manager, and let the function retrieve the secret at runtime.",
+        "is_correct": false,
+        "feedback": "This solution improves storage of the secret compared with committing the key to source control. However, the production application still depends on a long-term bearer token instead of IAM-based temporary credentials."
+      },
+      {
+        "letter": "B",
+        "text": "Assign the Lambda execution role least-privilege Bedrock permissions, and remove API keys from code and configuration.",
+        "is_correct": true,
+        "feedback": "This solution uses AWS IAM permissions for a production AWS workload instead of a static bearer token. The Lambda execution role supplies temporary credentials to the function, and the permissions can be scoped to only the required Bedrock actions."
+      },
+      {
+        "letter": "C",
+        "text": "Encrypt the long-term Bedrock API key with AWS KMS, and decrypt the key into the function environment.",
+        "is_correct": false,
+        "feedback": "AWS KMS can help protect secret material at rest, but the application would still use the same static API key after decryption. This approach does not provide IAM least privilege for the Bedrock calls or remove bearer-token exposure from the runtime."
+      },
+      {
+        "letter": "D",
+        "text": "Generate short-term Bedrock API keys for each release, and publish the newest key through the deployment pipeline.",
+        "is_correct": false,
+        "feedback": "Short-term API keys reduce the lifetime of a credential, but they still introduce bearer tokens into the deployment process. For production AWS workloads, IAM roles and temporary credentials are the safer operational pattern."
+      }
+    ],
+    "correct_answers": [
+      "B"
+    ],
+    "explanation": "For a production workload that runs on AWS, the preferred pattern is to use an IAM role attached to the compute service and to grant only the permissions that the workload needs. In Lambda, the execution role is the identity that the function assumes, so the application can call Amazon Bedrock by using AWS SDK credential resolution without storing a Bedrock API key in source code, environment configuration, or a deployment artifact.\n\nAmazon Bedrock API keys are useful for simpler development or experimentation workflows, but they are bearer-token-style credentials. Moving such a key to Secrets Manager or encrypting it with AWS KMS can reduce accidental exposure, but those controls do not change the fact that the application still depends on a static secret for production authorization.\n\nThe security tradeoff is about more than where the secret is stored. IAM roles provide temporary credentials, integrate with IAM policy evaluation for least privilege, and avoid distributing a reusable token across environments. AWS also recommends protecting credentials and using IAM controls for Bedrock workloads, as described in Data protection in Amazon Bedrock [https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html]."
+  },
+  {
+    "id": 62,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "An online gaming studio's telemetry team runs a self-managed Apache Kafka cluster on Amazon EC2 to collect player action events for ML pipelines. Existing producers and consumers use Kafka-compatible topic-based broker client libraries. The team wants to reduce cluster administration, keep the client applications largely unchanged, and run the ingestion layer inside the team's VPC across multiple Availability Zones.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Create an Amazon Kinesis Data Streams stream, and rewrite the applications to use Kinesis producer and consumer APIs.",
+        "is_correct": false,
+        "feedback": "Kinesis Data Streams is appropriate for real-time streaming ingestion and custom consumers. However, this approach requires changing applications to use Kinesis APIs, which does not preserve the existing broker client integration requirement."
+      },
+      {
+        "letter": "B",
+        "text": "Migrate the broker cluster to Amazon MSK, and connect the existing producers and consumers to the managed cluster.",
+        "is_correct": true,
+        "feedback": "Amazon MSK provides a managed Apache Kafka environment, so applications that already use Kafka-compatible producer and consumer libraries can keep the same general integration model. MSK also runs in a VPC and can be deployed across multiple Availability Zones to reduce the operational burden of managing broker nodes."
+      },
+      {
+        "letter": "C",
+        "text": "Create an Amazon Data Firehose stream, and deliver the events directly to Amazon S3 or Amazon OpenSearch Service.",
+        "is_correct": false,
+        "feedback": "Amazon Data Firehose is useful for fully managed delivery to destinations such as Amazon S3, Redshift, OpenSearch, or HTTP endpoints. It is not a managed event broker for existing topic-based producers and consumers, and it does not provide the same consumer application model."
+      },
+      {
+        "letter": "D",
+        "text": "Deploy an Amazon Managed Service for Apache Flink application, and connect the applications to the Flink job.",
+        "is_correct": false,
+        "feedback": "Managed Service for Apache Flink is used to process and analyze streaming data from sources such as Kinesis data streams or Kafka topics. It is not a replacement for the ingestion broker itself, so it does not satisfy the need to preserve broker client applications."
+      }
+    ],
+    "correct_answers": [
+      "B"
+    ],
+    "explanation": "Amazon MSK is the best fit when a team already has applications built around Apache Kafka-style topics, producers, and consumers but wants AWS to manage the broker infrastructure. The service is intended for creating, managing, and using managed Kafka clusters on AWS, which reduces operational work compared with running broker nodes on EC2. See the official What is Amazon MSK? [https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html] documentation.\n\nKinesis Data Streams is also a real-time streaming service, but choosing it would usually require changing producer and consumer code to use Kinesis APIs and the Kinesis consumer model. Amazon Data Firehose is more delivery-oriented: it buffers and delivers streaming data to destinations such as S3 or OpenSearch, with optional transformation, but it is not a replayable topic broker for existing consumer applications. Managed Service for Apache Flink is a stream processing service that reads from streaming sources and writes processed results, so it complements an ingestion layer rather than replacing a managed broker. For related service roles, see What is Amazon Kinesis Data Streams? [https://docs.aws.amazon.com/streams/latest/dev/introduction.html], Amazon Data Firehose documentation [https://docs.aws.amazon.com/firehose/latest/dev/], and Sources for Managed Service for Apache Flink [https://docs.aws.amazon.com/managed-flink/latest/java/how-sources.html]."
+  },
+  {
+    "id": 63,
+    "domain": "Domain 1: Data Preparation for ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A municipal emergency response analytics team is preparing thousands of free-text incident notes for a traditional text classification model. The notes are stored in Amazon S3 and contain inconsistent casing, punctuation artifacts, and agency-specific radio call signs. The team wants a repeatable preprocessing workflow that converts the notes into numeric features for training and supports a small custom rule for splitting call signs. The team wants to avoid maintaining a custom Spark application.\n\nWhich solution will meet these requirements?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use Amazon Athena with the AWS Glue Data Catalog, and create SQL views that expose cleaned note columns for training.",
+        "is_correct": false,
+        "feedback": "Athena and the AWS Glue Data Catalog are useful for querying data in Amazon S3 and managing table metadata. This approach does not provide a managed workflow for tokenization, text featurization, or custom call-sign splitting for model training."
+      },
+      {
+        "letter": "B",
+        "text": "Use Amazon QuickSight data preparation, and change field names, calculated fields, and data types before training.",
+        "is_correct": false,
+        "feedback": "Amazon QuickSight data preparation is useful for preparing datasets for analysis and visualization tasks. It is not the right tool for creating a repeatable ML text preprocessing pipeline with tokenization, numeric text features, and custom token-splitting logic."
+      },
+      {
+        "letter": "C",
+        "text": "Use AWS Glue Studio to create a Spark ETL job, and hand-code tokenization, lowercasing, and vectorization in the job.",
+        "is_correct": false,
+        "feedback": "AWS Glue Studio can create managed ETL workflows, and Spark can implement text preprocessing logic. However, this approach requires the team to maintain the tokenization and vectorization code in a Spark job, which conflicts with the requirement to avoid maintaining a custom Spark application."
+      },
+      {
+        "letter": "D",
+        "text": "Use SageMaker Data Wrangler to lowercase and featurize text, and add a custom Python transform to split call signs.",
+        "is_correct": true,
+        "feedback": "This option provides managed data preparation features for text featurization and supports custom transformations for rules that are specific to the team's domain. Lowercasing and text featurization address the inconsistent text representation, while the custom transform handles the radio call-sign pattern without requiring the team to maintain a full Spark application."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "Advanced text preprocessing usually has two related goals: make the raw text more consistent, and convert the text into a representation that a model can use. Normalization, such as lowercasing and handling unwanted characters, reduces unnecessary variation. Tokenization and featurization then turn text into model-ready features, such as token-based or vectorized representations.\n\nAmazon SageMaker Data Wrangler is a good fit when an ML engineer needs managed data preparation with text transformations and a limited amount of custom logic. The reference workflow here needs built-in text featurization plus a domain-specific rule for call signs, not a fully hand-built distributed text processing application. The Data Wrangler transform documentation describes text featurization and custom transforms: SageMaker Data Wrangler transforms [https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-transform.html].\n\nAWS Glue and Athena are common parts of data lake preparation, but they solve different problems. Glue crawlers and the Data Catalog help discover schemas and expose S3 data to query engines, while Athena helps query that data. They do not, by themselves, provide the ML-oriented text featurization workflow described in the scenario.\n\nQuickSight data preparation is aimed at dashboard and analysis preparation, such as calculated fields or data type changes. It is not intended to be the main tool for producing tokenized and vectorized training features. For ML text preprocessing, choose a tool that directly supports text featurization and custom transformation steps."
+  },
+  {
+    "id": 64,
+    "domain": "Domain 2: ML Model and Foundation Model (FM) Development",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A precision agriculture equipment maker's ML team trains an object detection model that depends on a proprietary camera decoding library and a custom CUDA extension. The same runtime must be used for both training and online inference in Amazon SageMaker AI. Managed framework containers and SageMaker AI built-in algorithms do not include the required runtime components. The team wants to keep using SageMaker managed jobs and endpoints.\n\nWhich solution will meet these requirements with the LEAST operational overhead?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Build a Docker image that includes the runtime components, and use the image for SageMaker AI training and hosting.",
+        "is_correct": true,
+        "feedback": "This approach keeps the team on SageMaker managed training and hosting while allowing the required libraries and custom CUDA extension to be packaged with the model code. A custom image is appropriate when built-in algorithms or managed framework containers do not provide the runtime components that the workload needs."
+      },
+      {
+        "letter": "B",
+        "text": "Use a SageMaker AI managed framework container, and install the decoding library from the training and inference scripts.",
+        "is_correct": false,
+        "feedback": "Managed framework containers are useful when the workload fits a supported framework and standard dependency pattern. In this scenario, the team needs a consistent runtime with proprietary and custom native components for both training and hosting, so relying on ad hoc script installation is not the best fit."
+      },
+      {
+        "letter": "C",
+        "text": "Use a SageMaker AI built-in algorithm container, and upload the proprietary library with the training dataset.",
+        "is_correct": false,
+        "feedback": "Built-in algorithm containers are designed for supported algorithm workflows, not for arbitrary runtime customization through the training data channel. Uploading a library with the dataset does not make the built-in algorithm container use a proprietary decoder or custom CUDA extension for training and inference."
+      },
+      {
+        "letter": "D",
+        "text": "Run training on an Amazon EMR transient cluster, and invoke the model from a notebook instance for online inference.",
+        "is_correct": false,
+        "feedback": "Amazon EMR can run distributed data processing jobs, but this option moves away from SageMaker managed training and managed endpoints. A notebook instance is not an appropriate online inference serving layer for production requests."
+      }
+    ],
+    "correct_answers": [
+      "A"
+    ],
+    "explanation": "SageMaker AI gives ML engineers several levels of abstraction for training and deployment. Use built-in algorithms when the algorithm and data format match the workload, use managed framework containers when standard libraries such as PyTorch, TensorFlow, or Scikit-learn are sufficient, and use a custom Docker image when the runtime itself must be controlled.\n\nIn this scenario, the important constraint is not simply that the team has model code. The model depends on native runtime components that are absent from both managed framework images and built-in algorithm containers, and the same runtime is needed at inference time. Packaging those components in a Docker image lets SageMaker still manage jobs and endpoints while the team controls the execution environment.\n\nUploading libraries as data is a poor fit because training data channels are not a mechanism for changing how a built-in algorithm container executes. Installing complex native dependencies from scripts can be fragile and does not provide the clean, repeatable runtime boundary that a container image provides. Running training on EMR or serving from a notebook is also an anti-pattern for this requirement because it avoids the SageMaker managed endpoint model rather than using the right SageMaker deployment abstraction.\n\nFor more information, see the SageMaker AI guidance on choosing between built-in algorithms, framework implementations, and custom Docker images [https://docs.aws.amazon.com/sagemaker/latest/dg/algorithms-choose.html] and the documentation for pre-built containers for algorithms and frameworks [https://docs.aws.amazon.com/sagemaker/latest/dg/docker-containers-prebuilt.html]."
+  },
+  {
+    "id": 65,
+    "domain": "Content Domain 3: Deployment and Orchestration of ML and AI",
+    "type": "multiple-choice",
+    "select_count": 1,
+    "question": "A regional public transit agency's analytics team is deploying an Amazon Bedrock AgentCore assistant for operations planners. Planners will ask the assistant to analyze small CSV excerpts pasted into a chat session, calculate summary values, and return simple charts. The team does not want to build or operate a Lambda function or REST API for these ad hoc analysis tasks. The assistant should still use normal agent instructions to decide when the analysis capability is needed.\n\nWhich solution will meet these requirements with the LEAST operational overhead?",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Create a Bedrock knowledge base from the CSV excerpts, and instruct the agent to use semantic search.",
+        "is_correct": false,
+        "feedback": "A knowledge base is useful for retrieval-augmented generation over indexed content. It is not the right mechanism for executing calculations or producing charts from newly pasted tabular data."
+      },
+      {
+        "letter": "B",
+        "text": "Store a reusable Bedrock prompt template, and pass the CSV excerpt through prompt variables.",
+        "is_correct": false,
+        "feedback": "Prompt templates help standardize instructions and reuse prompts across applications. They do not provide an execution environment for reliable calculations or chart creation, so they are insufficient for the analysis task."
+      },
+      {
+        "letter": "C",
+        "text": "Configure an AgentCore Gateway Lambda target, and define parameters for each requested statistic and chart.",
+        "is_correct": false,
+        "feedback": "AgentCore Gateway can expose Lambda-backed tools to agents, but this approach requires the team to build and maintain the function logic. That additional backend work does not satisfy the requirement for the least operational overhead for ad hoc analysis."
+      },
+      {
+        "letter": "D",
+        "text": "Enable the AgentCore built-in Code Interpreter tool, and add instructions that tell the agent when to use it.",
+        "is_correct": true,
+        "feedback": "This approach gives the agent a managed analysis capability for calculations and chart generation without requiring a separately maintained tool backend. Agent instructions can describe when the agent should use the tool, which lets the model decide whether the user request needs computation."
+      }
+    ],
+    "correct_answers": [
+      "D"
+    ],
+    "explanation": "Agent-based applications combine instructions with tools that the model can choose when a user request requires an external capability. For ad hoc numerical analysis and chart creation, the built-in Code Interpreter capability is a better fit than creating a custom Lambda function or REST API, because the managed tool handles the computation pattern without a separate integration layer.\n\nAgentCore Gateway is useful when an agent needs to access existing tools or resources through protocols such as MCP, especially for Lambda functions or REST APIs that already implement business actions. In this scenario, however, there is no existing operational API to call, and building one solely for pasted CSV analysis would add avoidable maintenance. Knowledge bases address retrieval use cases, and prompt templates address prompt reuse and versioning, but neither supplies a tool execution capability for calculations and charts.\n\nFor related service behavior, see the Amazon Bedrock AgentCore Runtime overview [https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agents-tools-runtime.html] and the AgentCore Gateway creation documentation [https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-create.html]."
+  }
+]

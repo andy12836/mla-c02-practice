@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MLA-C02 模擬測驗與中文解析 — AWS Certified Machine Learning Engineer Associate</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btn-sidebar-toggle" class="icon-btn" title="題號導覽" aria-label="切換題號導覽">☰</button>
+      <div class="brand">
+        <span class="brand-badge">AWS MLA-C02</span>
+        <h1>Machine Learning Engineer Associate 互動題庫</h1>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="segmented" role="group" aria-label="測驗模式">
+        <button id="mode-practice" class="seg-btn active" data-mode="practice">練習模式</button>
+        <button id="mode-exam" class="seg-btn" data-mode="exam">模擬考模式</button>
+      </div>
+
+      <div class="segmented" role="group" aria-label="顯示語言">
+        <button class="seg-btn lang-btn active" data-lang="both">雙語</button>
+        <button class="seg-btn lang-btn" data-lang="en">EN</button>
+        <button class="seg-btn lang-btn" data-lang="zh">中文</button>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div id="exam-timer" class="timer hidden" title="點擊暫停/繼續計時">
+        <span class="timer-icon">⏱</span>
+        <span id="timer-display">130:00</span>
+      </div>
+      <a href="study_guide_zh.html" target="_blank" class="btn btn-outline btn-sm" title="開啟完整中文解析與 AI 簡述講義">📖 完整解析講義</a>
+      <button id="btn-theme" class="icon-btn" title="切換深色/淺色模式" aria-label="切換深色/淺色模式">🌙</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Left Sidebar: Filters & Question Grid -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-section">
+        <div class="stats-mini">
+          <div class="stat-pill">
+            <span class="stat-label">已作答</span>
+            <strong id="stat-answered">0 / 65</strong>
+          </div>
+          <div class="stat-pill stat-correct">
+            <span class="stat-label">答對</span>
+            <strong id="stat-correct">0</strong>
+          </div>
+          <div class="stat-pill stat-wrong">
+            <span class="stat-label">答錯</span>
+            <strong id="stat-wrong">0</strong>
+          </div>
+        </div>
+        <div class="progress-bar-wrap">
+          <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <input type="search" id="search-input" class="input" placeholder="搜尋關鍵字 (中/英)..." />
+        <select id="domain-filter" class="select">
+          <option value="all">所有領域 (65 題)</option>
+          <option value="Domain 1">Domain 1: 資料準備 (18)</option>
+          <option value="Domain 2">Domain 2: 模型與 FM 開發 (16)</option>
+          <option value="Domain 3">Domain 3: 部署與編排 (16)</option>
+          <option value="Domain 4">Domain 4: 維運、監控與安全 (15)</option>
+        </select>
+        <select id="status-filter" class="select">
+          <option value="all">全部狀態</option>
+          <option value="unanswered">尚未作答</option>
+          <option value="flagged">已標記 (Flag)</option>
+          <option value="wrong">答錯題目</option>
+          <option value="correct">答對題目</option>
+        </select>
+      </div>
+
+      <div class="sidebar-section grid-section">
+        <div class="grid-header">
+          <span>題號導覽 (<span id="filtered-count">65</span>)</span>
+          <span class="legend">
+            <i class="dot dot-current"></i>目前
+            <i class="dot dot-correct"></i>對
+            <i class="dot dot-wrong"></i>錯
+            <i class="dot dot-flag"></i>標記
+          </span>
+        </div>
+        <div id="question-grid" class="question-grid"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="btn-submit-exam" class="btn btn-primary btn-block hidden">📝 交卷並查看成績報告</button>
+        <button id="btn-show-report" class="btn btn-secondary btn-block hidden">📊 查看成績報告</button>
+        <button id="btn-reset" class="btn btn-danger-outline btn-block btn-sm">重設作答紀錄</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- Score Report View (hidden by default) -->
+      <section id="report-view" class="card report-card hidden"></section>
+
+      <!-- Question View -->
+      <section id="question-view" class="question-wrapper">
+        <div id="empty-state" class="card empty-state hidden">
+          <h3>沒有符合篩選條件的題目</h3>
+          <p>請調整左側的領域、狀態篩選或搜尋關鍵字。</p>
+          <button id="btn-clear-filters" class="btn btn-primary">清除所有篩選</button>
+        </div>
+
+        <article id="question-card" class="card question-card">
+          <div class="q-meta-bar">
+            <div class="q-badges">
+              <span id="q-number" class="q-num-badge">Question 1 / 65</span>
+              <span id="q-domain" class="badge badge-domain">Domain 1</span>
+              <span id="q-type" class="badge badge-type">單選題</span>
+            </div>
+            <div class="q-actions-top">
+              <button id="btn-flag" class="btn btn-outline btn-sm" title="標記此題 (快捷鍵 F)">☆ 標記</button>
+            </div>
+          </div>
+
+          <div id="q-stem" class="q-stem"></div>
+
+          <ul id="q-options" class="options-list"></ul>
+
+          <div class="q-controls">
+            <div class="q-controls-left">
+              <button id="btn-prev" class="btn btn-outline">← 上一題</button>
+              <button id="btn-next" class="btn btn-outline">下一題 →</button>
+            </div>
+            <div class="q-controls-right">
+              <button id="btn-reveal" class="btn btn-outline hidden">顯示解析</button>
+              <button id="btn-check" class="btn btn-primary">檢查答案</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Result & Explanation + AI Summary Panel -->
+        <section id="explanation-panel" class="card explanation-panel hidden">
+          <div id="result-banner" class="result-banner"></div>
+
+          <div class="exp-block">
+            <h3 class="exp-title">📘 官方解析 (Explanation)</h3>
+            <div id="exp-content" class="exp-content"></div>
+          </div>
+
+          <div class="ai-summary-block">
+            <div class="ai-summary-header">
+              <span class="ai-badge">✨ AI 簡述</span>
+              <h3>題目重點與各選項用途</h3>
+            </div>
+            <div class="ai-keypoints">
+              <h4>🎯 題目重點</h4>
+              <p id="ai-keypoints-text"></p>
+            </div>
+            <div class="ai-options-purpose">
+              <h4>🔍 各選項用途與解析</h4>
+              <ul id="ai-options-list" class="ai-options-list"></ul>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script src="questions_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

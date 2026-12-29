@@ -1,0 +1,662 @@
+[
+  {
+    "id": 14,
+    "question_zh": "某海運物流業者的 ML 團隊正在準備存放在 Amazon S3 中的歷史維護紀錄，用於訓練文字分類模型。在訓練前，團隊必須將文字轉為小寫、移除制式樣板文字、對紀錄進行分詞（tokenize）或特徵化（featurize），並套用一項小型自訂規則以保留船舶代碼。團隊希望停留在 SageMaker AI 資料準備工作流程內，並避免建置 AWS Glue 或 Amazon EMR 作業。\n\n哪兩項做法能滿足這些需求？（選擇兩項）",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "使用 Amazon Data Firehose 搭配 Lambda 轉換，將歷史紀錄處理後寫入 S3。",
+        "feedback_zh": "Amazon Data Firehose 專為將串流資料以託管方式傳遞至 Amazon S3 等目的地而設計，並可選擇搭配 Lambda 進行轉換。本題需求是在 SageMaker AI 資料準備工作流程內處理既有的歷史文字資料，因此這項服務選擇不符合所述工作流程。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "在匯出之前，於 SageMaker Data Wrangler 中新增自訂轉換（custom transform）以執行船舶代碼清理規則。",
+        "feedback_zh": "當內建轉換無法涵蓋特定領域的規則時，SageMaker Data Wrangler 支援自訂轉換。使用自訂轉換非常適合用來保留特定的船舶代碼，同時讓整個工作流程維持在 SageMaker AI 內。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "在 Amazon QuickSight 中準備資料集，並將分詞後的輸出發佈作為訓練資料。",
+        "feedback_zh": "Amazon QuickSight 的資料準備功能僅提供有限的分析用資料集 ETL，例如變更欄位名稱、計算欄位、SQL 查詢與資料型別調整。它並不適合用於 SageMaker AI 訓練所需的 ML 導向文字分詞與特徵準備。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "在 S3 前綴上執行 AWS Glue Crawler，以推斷結構描述（schema）並在 Data Catalog 中對紀錄進行分詞。",
+        "feedback_zh": "AWS Glue Crawler 可以探索結構描述資訊並填入 AWS Glue Data Catalog。Data Catalog 是中繼資料儲存庫，而非用來進行文字分詞或套用自訂特徵工程邏輯的地方。"
+      },
+      {
+        "letter": "E",
+        "text_zh": "使用 SageMaker Data Wrangler 的文字轉換功能來清理、特徵化並分詞維護紀錄。",
+        "feedback_zh": "SageMaker Data Wrangler 內建專為 ML 資料準備設計的清理、轉換與特徵化功能。針對文字資料，它支援所需的正規化以及分詞或特徵化處理，且無需額外建置獨立的 ETL 叢集。"
+      }
+    ],
+    "explanation_zh": "當轉換工作屬於 ML 資料準備的一部分，且團隊希望使用視覺化、SageMaker 原生的前處理工具時，SageMaker Data Wrangler 是最佳選擇。它既可套用內建轉換來清理與特徵化資料，也能在領域規則過於特殊而無法使用標準操作時執行自訂轉換。請參閱 Transform data in Data Wrangler [https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-transform.html]。\n\n核心觀念在於：Data Wrangler 用於準備可直接供模型訓練的資料集，而 AWS Glue Crawler 與 AWS Glue Data Catalog 等工具主要是協助查詢引擎與 ETL 作業探索及組織結構描述。Amazon Data Firehose 適用於近即時傳遞與簡單的串流轉換，不適合在 SageMaker AI 內互動式地準備歷史訓練文字。QuickSight 的資料準備則以商業分析與視覺化工作流程為目標，因此不是建立分詞訓練特徵的合適工具。",
+    "ai_summary": {
+      "key_points": "本題核心考點是選擇合適的 SageMaker 原生文字前處理與特徵工程工具。情境關鍵在於需對 S3 歷史文字資料進行標準文字清理/分詞與自訂規則處理，同時限制必須停留在 SageMaker AI 工作流程內、避免建置 AWS Glue 或 EMR 作業。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Amazon Data Firehose 搭配 Lambda 用於即時串流資料的擷取、簡易轉換與傳遞至 S3 等目的地；不適合處理既有的歷史批次文字資料或整合進 SageMaker 準備流程。"
+        },
+        {
+          "letter": "B",
+          "purpose": "SageMaker Data Wrangler 的自訂轉換（Custom Transform）允許以 Python/PySpark 撰寫內建功能未涵蓋的領域邏輯；完全符合保留特定船舶代碼並留在 SageMaker 流程的需求。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Amazon QuickSight 是 BI 視覺化與分析工具，其資料準備僅提供基本欄位與型別調整；不具備 ML 文字分詞與特徵化能力，因此不適用。"
+        },
+        {
+          "letter": "D",
+          "purpose": "AWS Glue Crawler 用於掃描資料並推斷 schema 以建立 Glue Data Catalog 中繼資料；它不能執行文字分詞或特徵工程，且團隊也希望避免 Glue 工作流程。"
+        },
+        {
+          "letter": "E",
+          "purpose": "SageMaker Data Wrangler 的內建文字轉換（Text Transforms）專為 ML 文字正規化、分詞與特徵化設計；能免去獨立 ETL 叢集並直接滿足清理與特徵化需求。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 15,
+    "question_zh": "某大學天文台的 ML 團隊每晚都會在 Amazon S3 中收到巢狀 JSON 格式的望遠鏡觀測中繼資料。下游的訓練系統預期接收位於 Amazon S3 中的扁平 CSV 檔案，且無法讀取巢狀 JSON、Parquet 或 ORC。團隊希望採用可排程執行的託管批次流程，並避免管理叢集基礎設施。\n\n哪種解決方案能以最少的維運負擔滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "設定 Amazon Data Firehose 來緩衝 JSON 紀錄、將傳遞輸出轉換為 Parquet，並將檔案寫入 Amazon S3。",
+        "feedback_zh": "Amazon Data Firehose 適用於託管串流傳遞，且能將 JSON 轉換為欄式格式寫入 Amazon S3。然而，此工作負載是排程批次轉換，且下游系統明確不接受 Parquet 格式。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "執行排程的 AWS Glue ETL 作業，從 Amazon S3 讀取 JSON 檔案、將紀錄扁平化，並將 CSV 檔案寫入 Amazon S3。",
+        "feedback_zh": "此選項使用 AWS Glue 進行託管批次 ETL 工作流程，可從 Amazon S3 讀取 JSON 並將轉換後的輸出寫回 Amazon S3。輸出 CSV 符合下游訓練系統所述的存取模式與格式需求。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "將 JSON 檔案存放在 Amazon EMR HDFS 中，對巢狀欄位執行 Spark SQL，並將轉換後的資料保留在叢集上。",
+        "feedback_zh": "Amazon EMR 可以執行 Spark 工作負載來轉換巢狀資料。然而，將結果儲存在 HDFS 會使輸出綁定於叢集生命週期，無法滿足以最少維運將扁平 CSV 寫入 Amazon S3 的需求。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "執行 AWS Glue Crawler 對 Amazon S3 中的 JSON 檔案進行編目、建立資料表定義，並開放給 Amazon Athena 查詢。",
+        "feedback_zh": "AWS Glue Crawler 可以探索結構描述資訊並填入 AWS Glue Data Catalog。但 Crawler 不會將紀錄扁平化，也不會為下游訓練系統產出所需的 CSV 檔案。"
+      }
+    ],
+    "explanation_zh": "當批次 ML 準備工作流程需要將 Amazon S3 中的來源資料轉換為另一種檔案格式時，AWS Glue ETL 是非常合適的選擇。在此情境中，關鍵的存取模式並非分析用的欄位裁剪（column pruning）或長期查詢最佳化；下游訓練系統只能讀取扁平 CSV 檔案，因此準備作業必須將巢狀 JSON 扁平化並輸出 CSV。\n\nParquet 與 ORC 等欄式格式通常較適合 Athena 類型的分析查詢，因為只需讀取部分欄位時可掃描較少位元組。但當消費端系統根本無法讀取這些格式時，該優勢就毫無意義。選擇檔案格式應依據消費端的讀取模式與相容性需求，而非一味認為欄式格式永遠最好。\n\nAWS Glue Crawler 適合用於結構描述探索與填入 Glue Data Catalog，但編目並不等於寫出轉換後的資料集。Amazon Data Firehose 較適合連續傳遞串流紀錄，而 Amazon EMR 雖然能執行轉換，但會引入叢集管理與 HDFS 生命週期的負擔。關於 AWS Glue 格式支援能力，請參閱 AWS Glue for Spark data format support [https://docs.aws.amazon.com/glue/latest/dg/aws-glue-programming-etl-format.html]；關於欄式分析的取捨，請參閱 Use columnar storage formats in Athena [https://docs.aws.amazon.com/athena/latest/ug/columnar-storage.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是無伺服器（serverless）批次資料格式轉換與目標格式相容性。情境要求將 S3 的巢狀 JSON 定期批次轉為扁平 CSV 並存回 S3，且不可管理叢集、不可輸出 Parquet/ORC。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Amazon Data Firehose 用於近即時串流資料緩衝與格式轉換（如轉為 Parquet/ORC）；既不適合排程批次作業，且輸出的 Parquet 不被下游系統支援。"
+        },
+        {
+          "letter": "B",
+          "purpose": "AWS Glue ETL 是全託管無伺服器批次 ETL 服務，支援排程、讀取 S3 JSON、扁平化巢狀結構並寫出 CSV 至 S3；完全符合低維運與格式需求。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Amazon EMR 是託管 Hadoop/Spark 叢集服務；將資料存於 HDFS 不僅增加叢集維運負擔，也沒有將 CSV 輸出至 Amazon S3。"
+        },
+        {
+          "letter": "D",
+          "purpose": "AWS Glue Crawler 僅用於自動推斷 schema 並更新 Glue Data Catalog 供 Athena 等工具查詢；不會執行實際的資料扁平化與 CSV 檔案轉換。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 16,
+    "question_zh": "某製藥安全團隊正在為一個 Amazon Bedrock 應用程式準備新的提示詞（prompt）版本，該應用程式負責草擬用藥諮詢的回覆。在正式上線前，藥師必須針對具代表性的評估資料集，審查回覆的準確性、完整性、語氣以及對敏感資訊的安全處理。在正式環境中，由於使用者行為與檢索到的上下文可能隨時間改變，應用程式還必須對每一次提示與生成的回覆套用政策控制。\n\n哪種解決方案能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "由安全審查人員執行 Bedrock 人工模型評估（human model evaluation），並將 Bedrock Guardrails 套用於應用程式的請求與回覆。",
+        "feedback_zh": "此解決方案將上線前評估與執行時期防護分開處理。人工評估讓藥師能判斷特定工作負載的品質維度，而 Guardrails 則在每次即時互動時套用政策控制。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "使用 ROUGE 與 BERTScore 比較候選回覆，當兩項分數相較於參考答案皆提升時即推升該提示詞版本。",
+        "feedback_zh": "ROUGE 與 BERTScore 可為文字生成品質提供有用的自動化指標訊號，但在高風險、高度仰賴專業判斷的審查情境下並不完整。分數提升無法保證藥師認同回覆是安全、完整且妥當的。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "為應用程式流程部署 Bedrock Guardrails，並在 Guardrail 政策測試通過後跳過上線前的專家審查。",
+        "feedback_zh": "Guardrails 是執行時期的防護機制，不能取代針對代表性資料集進行的模型與提示詞行為評估。通過 Guardrail 測試並不能證明回覆具備完整性、臨床準確性或符合預期用途。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "執行包含毒性（toxicity）指標的 Bedrock 自動化模型評估，並讓審查人員僅檢視 CloudWatch 呼叫指標。",
+        "feedback_zh": "自動化指標有助於衡量特定的品質或安全屬性，但無法取代專家對細膩臨床正確性與語氣的審查。CloudWatch 呼叫指標描述的是維運行為，而非醫療回覆是否準確或合適。"
+      }
+    ],
+    "explanation_zh": "在生成式 AI 系統中，評估（evaluation）與執行時期防護（runtime safeguards）解決的是不同的問題。人工評估用來衡量候選提示詞或模型在評估資料集上的表現是否可接受，特別是在正確性、完整性、語氣或安全性需要領域專家判斷時。Bedrock Guardrails 則在應用程式流程中對即時的提示詞與回覆套用政策控制，協助應對部署後不斷變化的使用者輸入、檢索上下文與模型行為。\n\nAmazon Bedrock 支援使用自動化指標、LLM-as-a-judge 或人工審查員來執行模型評估，詳見 Amazon Bedrock evaluations overview [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html]。對於需要藥師審查生成回覆的工作負載，建立搭配專屬工作團隊的人工評估作業是原生整合的做法，設定流程可參閱 Create a model evaluation job that uses human workers [https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-jobs-management-create-human.html]。ROUGE 或 BERTScore 等自動化指標是實用的輔助訊號，但不應作為細膩文字生成品質的唯一上線門檻。同樣地，Guardrails 也不應作為唯一發布標準，因為執行時期的政策強制執行無法衡量提示詞版本在整體評估資料集上的回答品質。",
+    "ai_summary": {
+      "key_points": "本題核心考點是區分生成式 AI 的「上線前評估（Evaluation）」與「執行時期安全防護（Guardrails）」。情境同時要求藥師在上線前進行專業人工審查，以及在正式環境中對即時輸入輸出持續執行安全政策控制。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Bedrock Human Model Evaluation 支援領域專家（藥師）評估細膩品質與安全性，Bedrock Guardrails 則負責執行時期即時過濾與政策控管；兩者結合完整滿足上線前與正式環境需求。"
+        },
+        {
+          "letter": "B",
+          "purpose": "ROUGE 與 BERTScore 是自動化文字相似度指標，用於衡量與參考文本的重合或語意相近度；無法取代藥師對臨床準確性與安全性的專業審查，也缺少執行時期防護。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Bedrock Guardrails 用於執行時期即時阻擋違規內容與敏感資訊；不能取代上線前的領域專家品質與準確性評估。"
+        },
+        {
+          "letter": "D",
+          "purpose": "自動化毒性評估與 CloudWatch 指標僅能提供基本安全分數與系統維運數據（延遲、呼叫次數）；無法評估臨床準確度與語氣，也缺乏執行時期政策控管。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 17,
+    "question_zh": "某市大眾運輸局的 ML 維運團隊擁有一個已訓練完成的 PyTorch 運量異常偵測模型，並已封裝於推論容器中。該模型將支援一個內部儀表板，僅在偶爾的規劃審查會議期間發送同步（synchronous）預測請求。流量在一週內大部分時間處於閒置狀態，並在審查期間呈現突發性流量。該儀表板可容忍冷啟動（cold starts）。團隊希望實現部署自動化，並避免預先佈建端點執行個體（endpoint instances）。\n\n哪兩種部署方法各自都能滿足這些需求？（選擇兩項）",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "將預先訓練的 SageMaker JumpStart 模型部署至託管端點，以取代部署已封裝的自訂模型。",
+        "feedback_zh": "此選項不正確，因為 SageMaker JumpStart 主要用於將預先訓練好的模型部署到預先設定的端點。它不適合用來託管團隊已經封裝完成的自訂模型，也無法避免端點執行個體的佈建。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "使用 Boto3 或 AWS CLI 建立 SageMaker 模型、無伺服器端點設定（serverless endpoint configuration）與端點。",
+        "feedback_zh": "此選項正確，因為 Boto3 與 AWS CLI 可以自動化 SageMaker 託管工作流程。使用無伺服器端點設定可避免為偶發的同步工作負載選擇與維護端點執行個體。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "使用 SageMaker Python SDK 將模型部署至 SageMaker Serverless Inference 端點。",
+        "feedback_zh": "此選項正確，因為 SageMaker Serverless Inference 非常適合具有閒置時段、流量不均且能容忍冷啟動的工作負載。SageMaker Python SDK 提供程式化的部署路徑，可在程式碼中設定部署組態。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "使用 SageMaker Python SDK 將模型部署至具備端點自動擴展（auto scaling）功能的 SageMaker 即時端點（real-time endpoint）。",
+        "feedback_zh": "此選項不正確，因為即時端點是為需要預先佈建端點容量的低延遲互動式工作負載所設計。自動擴展雖能依據流量調整容量，但不符合在高度閒置工作負載下避免佈建端點執行個體的需求。"
+      },
+      {
+        "letter": "E",
+        "text_zh": "使用 Boto3 將模型部署至 SageMaker Asynchronous Inference 端點，並讓儀表板從 Amazon S3 擷取結果。",
+        "feedback_zh": "此選項不正確，因為非同步推論會將請求排入佇列並以非同步方式回傳結果（通常透過 Amazon S3）。該儀表板發送的是同步預測請求，改為事後擷取結果的模式不符合需求。"
+      }
+    ],
+    "explanation_zh": "SageMaker Serverless Inference 專為流量間歇性或不可預測，且可容忍冷啟動的推論工作負載所設計。它免除了選擇與管理端點執行個體的需求，非常適合長時間閒置但在使用者活躍時仍需同步呼叫的應用程式。\n\n程式化自動化部署可透過 SageMaker Python SDK，或透過 Boto3 與 AWS CLI 呼叫服務 API 來完成。SageMaker 的整體部署選項彙整於 Deploy models for inference [https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model.html]，而無伺服器端點的建立方式則說明於 Create a serverless endpoint [https://docs.aws.amazon.com/sagemaker/latest/dg/serverless-endpoints-create.html]。\n\n當需要穩定低延遲與預先佈建容量時，即時端點（Real-time endpoints）仍是合適的選擇，並可搭配自動擴展隨流量調整容量。非同步推論（Asynchronous inference）則適用於可排隊延後處理的請求（特別是執行時間較長的作業），但它會改變應用程式的互動模式，從同步回應變成非同步結果擷取。JumpStart 簡化了預訓練模型的部署，但不適用於本題已封裝的自訂模型與指定的託管模式。",
+    "ai_summary": {
+      "key_points": "本題核心考點是根據流量特性選擇正確的 SageMaker 推論端點類型與自動化部署工具。關鍵條件為：自訂 PyTorch 模型、同步請求、長時間閒置且突發流量、可容忍冷啟動、需自動化部署且不預先佈建執行個體，因此鎖定 SageMaker Serverless Inference 搭配程式化工具。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "SageMaker JumpStart 用於快速部署現成的預訓練基礎模型或演算法；不適用於託管團隊已訓練並封裝的自訂模型，也未解決免佈建執行個體的需求。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Boto3 與 AWS CLI 提供低階 API 自動化建立 SageMaker Model、Serverless Endpoint Configuration 與 Endpoint；能完整滿足無伺服器推論與部署自動化需求。"
+        },
+        {
+          "letter": "C",
+          "purpose": "SageMaker Python SDK 是高階程式化部署工具，支援直接部署至 SageMaker Serverless Inference；非常適合閒置為主、可容忍冷啟動的同步推論。"
+        },
+        {
+          "letter": "D",
+          "purpose": "SageMaker Real-Time Endpoint 搭配 Auto Scaling 適用於持續低延遲與穩定流量；但仍需預先佈建並維持至少一台執行個體，不符合避免佈建執行個體的要求。"
+        },
+        {
+          "letter": "E",
+          "purpose": "SageMaker Asynchronous Inference 適用於大型 payload 與長處理時間的非同步排隊推論（結果存回 S3）；不符合儀表板發送同步請求的互動契約。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 18,
+    "question_zh": "某全球連鎖飯店的賓客體驗團隊將客戶聊天訊息存放在 Amazon S3 資料湖中。這些訊息為純文字，可能以英文或西班牙文撰寫。在下游報表作業分析這些訊息之前，團隊必須識別每則訊息的語言，並標記包含個人識別資訊（PII）的訊息。團隊希望使用託管的 AWS AI 服務，並盡量減少自訂 ML 開發。\n\n哪種解決方案能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "使用 Amazon Comprehend 偵測每則訊息的主要語言並識別 PII 實體。",
+        "feedback_zh": "Amazon Comprehend 是一項用於分析文字的託管自然語言處理（NLP）服務。它可以偵測主要語言（dominant language）與 PII 實體等洞察，完全符合英文與西班牙文純文字訊息的需求。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "使用 Amazon Textract 分析每則訊息並擷取表單欄位以供下游遮罩處理。",
+        "feedback_zh": "Amazon Textract 專為從文件（例如表單與表格）中擷取文字與結構化資料而設計。本情境的輸入已經是純文字，且所需任務是語言識別與 PII 偵測，而非文件文字擷取。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "使用 Amazon Transcribe 處理每則訊息並建立包含說話者標籤的逐字稿。",
+        "feedback_zh": "Amazon Transcribe 用於將語音音訊轉換為文字並支援轉錄相關功能。由於訊息已經儲存為文字，從音訊建立逐字稿無法解決語言與 PII 分析需求。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "使用 Amazon Rekognition 檢查每則訊息並在路由前偵測內容審核標籤（moderation labels）。",
+        "feedback_zh": "Amazon Rekognition 用於分析影像與影片中的視覺內容，例如物件、人臉、圖片中的文字與不當內容。本情境需要分析純文字聊天訊息，因此影像與影片分析服務並不適用。"
+      }
+    ],
+    "explanation_zh": "當來源資料為文字且任務是擷取自然語言洞察時，Amazon Comprehend 是最佳選擇。在此工作流程中，關鍵在於團隊不需要自行訓練自訂 NLP 模型，也不需要先將其他媒體格式轉換為文字。Comprehend 針對支援的文字輸入提供託管文字分析能力，包含主要語言偵測（dominant language detection）與 PII 實體偵測，下游作業可直接利用這些結果進行篩選、報表分析或進一步的治理步驟。\n\n其他託管 AI 服務解決的是不同輸入類型與任務問題：Amazon Textract 用於從掃描文件、表單與表格中擷取文字與結構，不適合用於純文字聊天訊息；Amazon Rekognition 適用於影像與影片分析；Amazon Transcribe 則用於語音轉文字。詳細資訊請參閱 Amazon Comprehend Insights [https://docs.aws.amazon.com/comprehend/latest/dg/concepts-insights.html]、Amazon Textract overview [https://docs.aws.amazon.com/textract/latest/dg/what-is.html]、Amazon Rekognition overview [https://docs.aws.amazon.com/rekognition/latest/dg/what-is.html] 及 Amazon Transcribe overview [https://docs.aws.amazon.com/transcribe/latest/dg/what-is.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是辨識各類 AWS 託管 AI 服務的適用資料模態與任務。情境輸入為英/西文純文字，需求為語言偵測與 PII 識別，且要求最少自訂 ML 開發，直接對應 Amazon Comprehend。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Amazon Comprehend 是全託管 NLP 服務，內建主要語言偵測、PII 實體偵測、情緒與關鍵字分析；無需訓練即可直接處理純文字訊息，完全符合需求。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Amazon Textract 用於從掃描文件、PDF、表單與表格中執行 OCR 並擷取結構化資料；不適用於已經是純文字的聊天訊息語意或 PII 分析。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Amazon Transcribe 是語音轉文字（ASR）服務，用於將音訊轉為逐字稿並標記說話者；本題來源已是純文字，不適用。"
+        },
+        {
+          "letter": "D",
+          "purpose": "Amazon Rekognition 是電腦視覺服務，用於分析圖片與影片中的物件、人臉與不當內容；無法用來分析純文字聊天訊息。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 19,
+    "question_zh": "某電子證據探索（e-discovery）軟體團隊的 ML 工程師正在準備法律合約節錄，以訓練一個模型來從每份文件中擷取立約方、生效日期、準據法管轄地以及付款金額。訓練標籤必須標明包含每個數值的確切字詞或片語，而不只是整份文件的類別。\n\n團隊應該採用哪種標註（annotation）方法？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "在算繪後的文件頁面上，於包含條款的區域周圍繪製邊界框（bounding boxes）。",
+        "feedback_zh": "邊界框適用於模型需要辨識影像或算繪頁面中視覺位置的情境。本題需求是識別確切的文字片段（text spans）與實體類型，而非定位較大的視覺區域。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "根據合約的商業用途，為整份文件指派一個主要文件類別。",
+        "feedback_zh": "此方法屬於文字分類（text classification），會對整份文件或段落貼上標籤，但無法指出包含擷取數值的確切字詞或片語。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "為文件指派所有適用的主題標籤，但不標記文字片段。",
+        "feedback_zh": "此方法屬於多標籤分類（multi-label classification），同一個項目可套用多個標籤。它能指出文件中出現的主題，但無法教導模型實體在文字中的確切位置。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "將每個相關的文字片段（text span）標記為該片段所代表的實體類型。",
+        "feedback_zh": "這是正確的方法，因為模型需要學習哪些字詞或片語對應到特定的實體類型。命名實體辨識（Named Entity Recognition, NER）標註會在文字中標記片段，並將其標示為組織、日期、地點或金額等實體。"
+      }
+    ],
+    "explanation_zh": "在此標註任務中，關鍵區別在於「被標註的單位」。文件分類標註的是整份文件，多標籤分類為整份文件指派多個文件層級的標籤，而物件偵測則是標註視覺區域。本題的需求不同：合約中的每個相關片語都必須標上該片語所代表的意義。\n\n命名實體辨識（Named Entity Recognition, NER）正是符合此需求的標註模式。標註員在文字中劃出片段（spans）並指派實體類別，讓模型能學會特定片語代表立約方名稱、日期、管轄地或付款金額。當目標是從非結構化文字中進行結構化資訊擷取，而非文件路由、分類或視覺偵測時，這類訓練資料最為有用。\n\n人工標註工作流程也應包含清楚的標註指南與品質檢查，確保標註員能一致地標記文字片段。Amazon SageMaker Ground Truth 文件說明了人機協作（human-in-the-loop）標註概念、輸入與輸出資料，以及標註整合（annotation consolidation）：Overview of SageMaker Ground Truth human-in-the-loop labeling [https://docs.aws.amazon.com/sagemaker/latest/dg/sms.html] 與 Annotation consolidation [https://docs.aws.amazon.com/sagemaker/latest/dg/sms-annotation-consolidation.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是根據 NLP 任務目標選擇正確的資料標註類型。情境要求從合約文字中抽取出具體字詞/片語（立約方、日期、管轄地、金額），屬於命名實體辨識（NER）而非文件層級分類或視覺定位。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "邊界框（Bounding boxes）用於電腦視覺的物件偵測任務，標記圖片中的空間位置；不適用於純文字精確片語的實體擷取。"
+        },
+        {
+          "letter": "B",
+          "purpose": "單標籤文字分類（Single-label text classification）為整份文件指定一個類別；無法標示文件內具體欄位字詞的位置與類型。"
+        },
+        {
+          "letter": "C",
+          "purpose": "多標籤文字分類（Multi-label classification）允許為整份文件套用多個主題標籤；同樣缺少文字片段（span）層級的位置標註。"
+        },
+        {
+          "letter": "D",
+          "purpose": "命名實體辨識（NER）標註透過標記特定文字片段並賦予實體類型，讓模型學會抽取出結構化資訊；完全符合本題抽取合約欄位的要求。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 20,
+    "question_zh": "某精準農業新創公司的 ML 團隊在 Amazon SageMaker AI 中訓練作物病害分類器。每次訓練執行都會在 MLflow 中記錄參數、損失指標與模型構件（artifacts）。近期的稽核發現，團隊無法一致地證明每次正式環境部署前究竟核准了哪個構件與評估指標。團隊希望保留實驗追蹤功能，並為未來的發布新增可重複執行的核准關卡（approval gate）。\n\n哪種解決方案能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "將選定的 MLflow 模型註冊至 SageMaker Model Registry、附加評估中繼資料，並讓 CI/CD 僅部署已核准的版本。",
+        "feedback_zh": "此解決方案保留了 MLflow 進行實驗追蹤，同時使用 SageMaker Model Registry 來管理可部署的模型版本。Model Registry 支援模型中繼資料、核准狀態與 CI/CD 推升模式，有助於建立可稽核的發布流程。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "將選定的 MLflow 構件封裝進端點容器映像檔中、以執行 ID 標記映像檔，並部署最新的映像檔標籤。",
+        "feedback_zh": "容器映像檔標籤有助於識別推論程式碼，但並非具備核准狀態的受控模型版本目錄。此做法還會將模型構件版本控制與映像檔發布管理混在一起，當模型與容器各自獨立變更時會讓稽核變得更困難。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "為每次 MLflow 執行建立一個新的 SageMaker 端點，在 CloudWatch 中比較執行時期指標，並將所有流量導向表現最佳的端點。",
+        "feedback_zh": "獨立端點有助於測試已部署的候選模型，但端點不是記錄模型譜系（lineage）或發布核准的正確系統。CloudWatch 中的執行時期指標無法證明部署前曾審查並核准了哪些評估結果。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "將選定的 MLflow 構件複製到帶有時間戳記的 Amazon S3 前綴、在試算表中記錄指標，並部署最新的 S3 物件。",
+        "feedback_zh": "Amazon S3 可以儲存模型構件，但時間戳記前綴與試算表無法提供託管的核准工作流程或可靠的模型發布歷史。這是容易出錯的手動追蹤模式，容易導致構件、指標與實際部署端點之間產生落差。"
+      }
+    ],
+    "explanation_zh": "SageMaker Model Registry 提供託管的模型版本目錄，可關聯評估結果等中繼資料、追蹤核准狀態（approval status），並將已核准的版本銜接至部署自動化流程。SageMaker AI 上的 MLflow 非常適合追蹤實驗、參數、指標與構件，但當題目要求可重複的正式環境推升與稽核能力時，發布流程仍需要受控的模型註冊表。\n\n實務上的標準模式是保留 MLflow 作為實驗追蹤系統，接著將選定的模型版本連同相關指標與中繼資料註冊到 Model Registry。CI/CD 工作流程隨後即可將模型版本的核准狀態作為推升關卡，使部署取決於明確的發布決策，而不是看哪個檔案、端點或映像檔標籤最新。詳細資訊請參閱 Overview of SageMaker Model Registry capabilities [https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry.html] 與 Register MLflow models with SageMaker Model Registry [https://docs.aws.amazon.com/sagemaker/latest/dg/mlflow-track-experiments-model-registration.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是 MLOps 中「實驗追蹤（MLflow）」與「模型治理/發布核准（SageMaker Model Registry）」的職責分工。情境要求保留 MLflow 實驗追蹤，同時為 CI/CD 建立可稽核、可重複的模型核准關卡。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "SageMaker Model Registry 專門負責模型版本目錄、附加評估指標、管理核准狀態（Approved/Pending）並觸發 CI/CD 部署；與 MLflow 搭配可完美建立可稽核的發布流程。"
+        },
+        {
+          "letter": "B",
+          "purpose": "將模型打包進 Docker 映像檔並用 tag 管理，會耦合模型與推論程式碼版本，且缺乏內建的評估指標紀錄與發布核准狀態，不利稽核。"
+        },
+        {
+          "letter": "C",
+          "purpose": "為每次訓練建端點並用 CloudWatch 比較，不僅成本高昂，且 CloudWatch 屬於執行時期監控，無法作為部署前評估審查與核准的稽核依據。"
+        },
+        {
+          "letter": "D",
+          "purpose": "用 S3 時間戳記搭配人工試算表追蹤缺乏自動化治理與核准工作流程，極易發生人工疏失與版本不一致，無法滿足稽核需求。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 21,
+    "question_zh": "某線上教育業者的 AI 平台團隊正在為家教助理選擇基礎模型（FM）。該助理將依據包含檢索課程上下文的提示詞來回答課程問題。團隊擁有一組具代表性的提示詞資料集，希望在發布助理之前，選出在預期營運成本下能提供最佳品質的模型。\n\n團隊應該採取哪兩項行動？（選擇兩項）",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "執行 Amazon Bedrock Model Evaluations，在團隊的提示詞資料集上比較各候選 FM。",
+        "feedback_zh": "Amazon Bedrock Model Evaluations 可使用自動化指標、人工評估或 LLM-as-a-judge 方法，針對提示詞資料集評估基礎模型的表現。這項做法能幫助團隊依特定工作負載的品質維度比較模型，而不是僅仰賴通用結果。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "對每個 FM 套用 Amazon Bedrock Guardrails，並將被阻擋的回覆數量作為唯一的品質指標。",
+        "feedback_zh": "Amazon Bedrock Guardrails 是執行時期防護機制，用來強制執行安全控制與禁止主題等政策。Guardrails 無法取代對正確性、相關性、實用性或其他品質維度的模型評估。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "搭配預期的上下文與回覆長度上限進行 Token 計算（token counting），以估算每個 FM 的推論成本。",
+        "feedback_zh": "基礎模型的推論成本主要由輸入與輸出 Token 數量決定，而檢索到的上下文會顯著增加 Token 用量。估算 Token 用量可讓團隊將品質分數與預期成本進行對照，做出性價比（price-performance）決策。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "選擇公開基準測試（public benchmark）分數最高的 FM，並在正式環境發布後再衡量成本。",
+        "feedback_zh": "公開基準測試適合用於初步篩選，但未必能反映團隊的提示詞格式、檢索上下文或家教品質需求。將成本分析延後到發布後，也不符合在部署前依預期營運成本做選擇的需求。"
+      },
+      {
+        "letter": "E",
+        "text_zh": "透過完全字串比對（exact string match）將每個生成答案與參考答案比較，然後推升最便宜的 FM。",
+        "feedback_zh": "完全字串比對在生成式 AI 中非常脆弱，因為可接受的答案常會使用不同措辭來表達相同含義。僅選擇最便宜的模型則忽略了模型是否滿足工作負載的品質要求。"
+      }
+    ],
+    "explanation_zh": "針對生成式 AI 應用程式，模型選擇應同時基於「特定工作負載的評估」與「成本分析」。Amazon Bedrock Model Evaluations 可以使用程式化評估、人工評估或 LLM-as-a-judge 方法，針對團隊自己的提示詞資料集比較候選基礎模型，詳見 Amazon Bedrock model evaluation [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html]。\n\n對基礎模型而言，成本與評估密不可分。提示詞、對話歷史、檢索上下文與回覆長度都會消耗 Token，因此估算 Token 用量有助於團隊判斷高分模型是否值得其較高的營運成本。目標是做出最佳性價比決策，而非單純挑選最大或最便宜的模型。\n\nGuardrails 是重要的執行時期控制機制，但它們是在應用程式流程中強制執行政策，而非衡量整體模型能力。公開排行榜與完全字串比對同樣不完整：排行榜未必符合家教工作負載，而完全字串比對對合法的同義改寫過於僵化。Bedrock 評估指標（如正確性、完整性、實用性與相關性）正是可考量的品質維度範例，請參閱 Model evaluation metrics for Amazon Bedrock [https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-metrics.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是基礎模型（FM）選型時的「品質評估」與「性價比（成本）分析」。情境要求在發布前使用自有代表性提示詞資料集與檢索上下文，選出兼顧品質與預期營運成本的最佳模型。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Amazon Bedrock Model Evaluations 允許在自有資料集上透過自動指標、人工或 LLM-as-a-judge 比較候選 FM；直接滿足針對特定工作負載評估品質的需求。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Amazon Bedrock Guardrails 用於執行時期安全政策過濾（如敏感詞、禁止主題）；無法衡量回答的正確性與教學品質，不能當作模型選型評估工具。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Token 計算（含檢索上下文與輸出上限）用來精準預估各 FM 的推論費用；搭配品質評估結果即可在發布前做出最佳性價比決策。"
+        },
+        {
+          "letter": "D",
+          "purpose": "公開基準測試僅供初步參考，不代表特定 RAG 教學情境的實際表現；且上線後才算成本違背了發布前評估預期成本的條件。"
+        },
+        {
+          "letter": "E",
+          "purpose": "完全字串比對對開放式生成答案過於嚴苛（同義不同字會誤判錯誤），且盲目選最便宜的模型無法保證回答品質。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 22,
+    "question_zh": "某保險核保分析團隊在 Amazon SageMaker Feature Store 中標準化理賠風險特徵。該團隊每小時產生一次轉換後的特徵紀錄，並需要分析師使用 Amazon Athena 查詢歷史特徵值。團隊希望避免為這些特徵紀錄維護獨立的 Hive metastore 或執行 Crawler，且不需要用於即時推論的低延遲特徵查詢。\n\n團隊應該採用哪種方法？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "建立僅包含線上儲存區（online store）的特徵群組，匯入轉換後的紀錄，並透過 JDBC 連線使用 Athena 查詢特徵紀錄。",
+        "feedback_zh": "線上儲存區專為應用程式的低延遲紀錄檢索而設計，不適合搭配 Athena 進行歷史分析查詢。此做法也遺漏了支援批次存取模式的 S3 離線儲存區。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "將轉換後的紀錄串流至 Amazon Data Firehose、傳遞至 Amazon S3，並在建立外部資料表後使用 Athena 查詢傳遞的物件。",
+        "feedback_zh": "Amazon Data Firehose 適合將資料託管傳遞至 Amazon S3 等目的地，但此做法並未將特徵匯入 Feature Store 特徵群組。此外，它還需要為 Athena 額外設定資料表，而非利用 Feature Store 離線儲存區的原生整合。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "建立在 Amazon S3 中具有離線儲存區（offline store）的特徵群組，匯入轉換後的紀錄，並使用 Athena 查詢自動建立的 AWS Glue Data Catalog 資料表。",
+        "feedback_zh": "此方法符合需要歷史特徵值而非即時特徵檢索的批次分析工作負載。SageMaker Feature Store 可在 Amazon S3 中使用離線儲存區，且該離線儲存區專為透過中繼資料目錄供 Athena 等工具存取而設計。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "將轉換後的紀錄直接儲存在 Amazon S3 中、對該儲存貯體執行 AWS Glue Crawler，並改用 Athena 查詢 Crawler 建立的資料表。",
+        "feedback_zh": "此方法雖能讓 S3 資料可供 Athena 查詢，但繞過了 SageMaker Feature Store。本題要求在 Feature Store 中標準化特徵，並避免為特徵紀錄維護獨立的目錄探索（Crawler）流程。"
+      }
+    ],
+    "explanation_zh": "SageMaker Feature Store 支援不同的特徵資料存取模式：線上儲存區（online store）用於低延遲存取最新的特徵值；離線儲存區（offline store）則將歷史特徵紀錄儲存在 Amazon S3 中，供模型訓練、批次分析以及 Athena 等工具查詢。\n\n針對每小時一次的批次特徵工作流程且不需要即時推論查詢的情況，離線儲存區是更合適的選擇。它會保留歷史特徵值，並自動與 AWS Glue Data Catalog 整合，讓分析工具無需額外管理 Crawler 流程即可探索並查詢特徵資料。這正是實務上的取捨：因為需求是歷史分析而非推論時期檢索，團隊可以省去線上儲存區的快速查詢功能。\n\n將資料直接存入 S3 或透過 Amazon Data Firehose 雖能支援資料湖匯入，但不符合將特徵匯入 SageMaker Feature Store 的要求；只建立線上儲存區則無法滿足 Athena 的批次歷史查詢模式。詳細資訊請參閱 Amazon SageMaker Feature Store [https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store.html] 與 ingesting data into Feature Store [https://docs.aws.amazon.com/sagemaker/latest/dg/feature-store-ingest-data.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是 Amazon SageMaker Feature Store 的 Online Store 與 Offline Store 差異，以及 Offline Store 自動整合 AWS Glue Data Catalog 的特性。情境需要儲存於 Feature Store、保留歷史特徵供 Athena 查詢、無需即時低延遲，且避免自行維護 metastore 或 Glue Crawler。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Feature Store Online Store 僅保存最新特徵值並提供毫秒級低延遲查詢（給即時推論使用）；不保存完整歷史紀錄，也不適合用 Athena 做批次歷史分析。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Amazon Data Firehose 用於串流資料寫入 S3；繞過了 SageMaker Feature Store 的標準化要求，且需要自行建立外部資料表供 Athena 查詢。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Feature Store Offline Store 將歷史特徵以 Parquet 格式存於 S3，並自動建立與更新 AWS Glue Data Catalog 資料表；完美支援 Athena 直接查詢且無需 Crawler。"
+        },
+        {
+          "letter": "D",
+          "purpose": "直接存 S3 並執行 AWS Glue Crawler 雖可讓 Athena 查詢，但完全未使用 SageMaker Feature Store，且違反了避免執行 Crawler 的限制。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 23,
+    "question_zh": "某航太維修供應商的 AI 團隊正在 Amazon Bedrock 上建置一個檢索增強生成（RAG）助理。該助理使用經核准的維修手冊作為外部上下文來回答技師的問題。技師在依據回覆採取行動之前，必須能夠驗證是哪些手冊節錄影響了每次生成的答案。團隊不需要檢視模型權重或 Token 機率。\n\nAI 工程師應該採取哪項行動來協助解釋每個生成的答案？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "使用 BERTScore 執行 Amazon Bedrock Model Evaluations，將回覆與技師撰寫的答案進行比較。",
+        "feedback_zh": "BERTScore 適用於評估生成文字與參考文字之間的語意相似度。然而，此方法是跨提示詞評估整體模型品質，無法顯示在執行時期究竟是哪些手冊節錄支撐了特定答案。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "使用 Amazon Bedrock Knowledge Bases 檢索手冊段落，並在回覆中包含來源引用（source citations）。",
+        "feedback_zh": "此選項正確，因為 Knowledge Base 可以針對提示詞檢索相關的來源區塊（chunks），並將這些區塊作為生成時的上下文。將來源隨同答案一起回傳，能幫助技師瞭解是哪些文件影響了生成輸出。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "為每個答案計算 ROUGE-L 分數，以比較與技師撰寫參考答案之間的序列重疊度。",
+        "feedback_zh": "ROUGE-L 衡量生成文字與參考文字之間的最長共同子序列重疊度。這項指標有助於評估摘要品質，但無法為單一生成答案提供來源歸屬（source attribution）。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "對每個請求套用 Amazon Bedrock Guardrails，以過濾不安全主題與敏感資訊。",
+        "feedback_zh": "Guardrails 用於強制執行執行時期的安全政策，例如內容過濾、禁止主題與敏感資訊控制。Guardrails 並不能解釋是哪些檢索到的文件或段落影響了生成的答案。"
+      }
+    ],
+    "explanation_zh": "對於檢索增強生成（RAG）應用程式而言，對使用者最有價值的可解釋性（explanation）往往是來源歸屬（source attribution）：顯示提供給基礎模型作為上下文的檢索段落。Amazon Bedrock Knowledge Bases 可以從設定好的資料來源中檢索相關區塊並在生成時使用，因此回傳引用（citations）或來源參考能讓技師以務實的方式，對照核准手冊來驗證答案。請參閱 Amazon Bedrock Knowledge Bases retrieval and RetrieveAndGenerate [https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-retrieval.html]。\n\nBERTScore 與 ROUGE-L 等評估指標在開發與 CI/CD 階段很有用，因為它們會將生成回覆與參考輸出進行比對，協助衡量品質，但無法解釋單一即時回覆背後的依據。Amazon Bedrock 模型評估也支援使用評審模型（judge-based）為生成回覆評分，詳見 Amazon Bedrock model evaluation with an LLM-as-a-judge [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-judge.html]。\n\nGuardrails 解決的則是另一種需求：在執行時期強制執行負責任 AI 政策。它可以過濾或阻擋內容，但當使用者需要驗證影響答案的檢索事實時，無法取代來源引用。",
+    "ai_summary": {
+      "key_points": "本題核心考點是 RAG 系統中的「來源歸屬與可解釋性（Citations / Source Attribution）」。情境要求讓技師能驗證每次即時回答所依據的維修手冊段落，且不需要深入模型內部權重或機率。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "BERTScore 搭配 Bedrock Model Evaluations 用於開發階段評估語意相似度；無法在執行時期標示單次回答引用了哪段手冊。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Amazon Bedrock Knowledge Bases（透過 RetrieveAndGenerate API）會自動檢索相關文件區塊並於回覆中附帶來源引用（citations）；直接滿足技師查核依據的需求。"
+        },
+        {
+          "letter": "C",
+          "purpose": "ROUGE-L 是評估摘要或文字生成與參考答案重疊度的離線指標；無法提供即時回覆的文件來源歸屬。"
+        },
+        {
+          "letter": "D",
+          "purpose": "Amazon Bedrock Guardrails 負責執行時期的安全過濾與合規控管（如敏感資訊遮罩）；不提供檢索來源的引用與解釋功能。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 24,
+    "question_zh": "某電力公司的客戶營運團隊使用 Amazon Bedrock 生成式 AI 助理來摘要停電報告並草擬客戶通知。大多數請求都是簡短、標準化的停電更新，但部分請求需要針對異常復電計畫進行細緻推理。團隊目前將所有請求都傳送至能力最強的 FM。延遲必須維持在適合互動式應用程式的水準，且團隊希望在不改變使用者工作流程的情況下降低推論支出。\n\n哪種解決方案能以最具成本效益的方式滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "將 Amazon Bedrock 呼叫移至批次處理（batch processing），並在每次排程批次作業完成後回傳生成的通知。",
+        "feedback_zh": "批次處理能為可等待非同步完成的非互動式工作負載節省成本。但此助理必須維持適合互動使用的回應速度，因此排程批次完成不符合延遲需求。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "使用 Amazon Bedrock 智慧提示路由（intelligent prompt routing），將例行提示傳送至較低成本的 FM，並將複雜提示傳送至較強的 FM。",
+        "feedback_zh": "此選項正確，因為它能依據請求複雜度匹配合適的模型能力，而不是對每個請求都使用最昂貴的模型。助理既能為困難案例維持高品質，又能針對不需要最強 FM 的例行提示降低支出。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "為最強的 FM 購買 Amazon Bedrock Provisioned Throughput，並繼續將所有助理請求傳送至該 FM。",
+        "feedback_zh": "Provisioned Throughput 適用於需要穩定效能的高流量常態工作負載。然而，繼續將所有請求都交給最強的 FM，並無法減少例行提示所造成的不必要高階模型消耗。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "為所有助理請求啟用 Amazon Bedrock 提示快取（prompt caching），並繼續對每個請求使用最強的 FM。",
+        "feedback_zh": "當請求重複使用相同的提示前綴，且所選模型與 API 支援快取時，提示快取能帶來幫助。但繼續對所有例行與複雜請求都使用最強的 FM，錯失了本情境中最大的成本最佳化機會。"
+      }
+    ],
+    "explanation_zh": "在 FM 應用程式中，一個非常實用的成本控制模式是避免將每個提示都視為需要能力最強的模型。智慧提示路由（Intelligent prompt routing，又稱分層模型使用 tiered model usage）會將較簡單的請求導向較低成本的模型，並將較強的模型保留給需要更深入推理或更高品質的提示。當工作負載混合了例行性與高難度請求時，此做法特別有效，因為應用程式能在不強迫使用者改變工作流程的情況下降低平均 Token 成本。\n\nProvisioned Throughput 改變的是單一選定模型的容量與效能計費模式，但如果所有請求仍送往最大的模型，本身並不會消除浪費。批次處理適用於不在意延遲的情境，但互動式助理通常需要近即時回應。提示快取對於重複的提示前綴是很好的互補最佳化手段，但無法取代為不同請求選擇合適規模的模型。\n\nAmazon Bedrock 提供智慧提示路由以在多個模型間最佳化品質與成本，詳見 Amazon Bedrock intelligent prompt routing [https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html]。如需瞭解更廣泛的成本與容量取捨，請參閱 Amazon Bedrock capacity and performance options [https://docs.aws.amazon.com/bedrock/latest/userguide/capacity-limits-cost-optimization.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是 Amazon Bedrock 的生成式 AI 成本最佳化策略。情境具有「大量簡單例行請求＋少量複雜推理請求」、「需維持互動式低延遲」與「不改變使用者流程」三大特徵，最佳解法為智慧提示路由（Intelligent Prompt Routing）。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Amazon Bedrock Batch Inference 適用於非即時、大量離線推論以換取折扣；但無法滿足互動式應用程式的低延遲要求。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Amazon Bedrock Intelligent Prompt Routing 會自動依提示複雜度將請求動態分流至同系列中較便宜或較強的 FM；兼顧即時低延遲、高品質與最高成本效益。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Provisioned Throughput 用於為穩定高吞吐工作負載保留專屬算力與效能保障；但所有簡單請求仍用最貴模型並不能從根本減少算力浪費。"
+        },
+        {
+          "letter": "D",
+          "purpose": "Prompt Caching 用於快取重複出現的長提示前綴以節省輸入 Token 費用與延遲；雖可輔助省錢，但無法解決簡單請求過度使用高階模型的根本問題。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 25,
+    "question_zh": "某機器人製造商的 ML 團隊正在 Amazon SageMaker AI 中訓練一個深度神經網路，以分類感測器序列資料。經過許多訓練步驟後，訓練損失（training loss）與驗證損失（validation loss）仍幾乎呈現持平狀態。團隊懷疑梯度（gradients）或權重（weights）可能不穩定，但訓練執行個體顯示 CPU、GPU、記憶體與磁碟使用率皆正常。團隊應該採取哪項行動來調查此收斂問題？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "使用 Amazon CloudWatch 繪製 CPU、GPU、記憶體與磁碟使用率圖表，並為訓練作業設定警示（alarms）。",
+        "feedback_zh": "CloudWatch 適合在訓練期間監控基礎設施與系統指標。然而情境已明確指出這些資源指標皆正常，且 CloudWatch 無法提供本次調查所需的模型內部梯度與權重視覺化資訊。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "將 SageMaker Debugger 內建規則作為未來首選工具，用來偵測新訓練作業中的收斂失敗問題。",
+        "feedback_zh": "SageMaker Debugger 過去曾提供偵測訓練問題的規則，但目前已進入維護模式（maintenance mode），不應作為新除錯工作流程的首選工具。現行工作流程應使用 TensorBoard 檢視模型內部狀態、MLflow 追蹤實驗，以及 CloudWatch 監控基礎設施指標。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "使用 SageMaker AI 上的 TensorBoard，在訓練期間檢視損失曲線、梯度分佈與權重直方圖。",
+        "feedback_zh": "此選項正確，因為 TensorBoard 專為視覺化模型訓練內部狀態而設計，包括純量損失曲線以及梯度與權重的分佈。這些檢視能協助團隊調查模型是否因梯度不穩定或權重更新無效等問題而無法學習。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "在 SageMaker AI 中搭配使用 MLflow，以跨實驗比較執行參數、構件、譜系與純量損失指標。",
+        "feedback_zh": "MLflow 適用於實驗追蹤、可重現性以及跨次執行比較純量指標。然而，當團隊明確需要深入檢視訓練過程中的梯度分佈與權重直方圖時，單靠 MLflow 並非最佳選擇。"
+      }
+    ],
+    "explanation_zh": "當模型無法收斂時，第一步是將基礎設施症狀與模型訓練本身症狀區分開來。正常的 CPU、GPU、記憶體與磁碟使用率降低了損失曲線持平是由資源瓶頸所引起的可能性，因此團隊應該深入檢視模型內部的訓練動態。\n\nSageMaker AI 上的 TensorBoard 是視覺化純量指標、梯度、權重及相關訓練行為的最佳工具。損失曲線能顯示學習是否有進展，而梯度分佈與權重直方圖則能揭露更深層的問題，例如梯度消失（vanishing gradients）、梯度爆炸（exploding gradients）或無效的權重更新。詳細資訊請參閱 SageMaker AI with TensorBoard [https://docs.aws.amazon.com/sagemaker/latest/dg/tensorboard-on-sagemaker.html] 與 SageMaker AI overview of debugging model performance and convergence issues [https://docs.aws.amazon.com/sagemaker/latest/dg/train-debug-and-improve-model-performance.html]。\n\nMLflow、CloudWatch 與 TensorBoard 是互補而非互相取代的工具：MLflow 協助跨執行比較實驗、參數、指標與構件；CloudWatch 專注於基礎設施指標與警示；而 SageMaker Debugger 已不再是新工作流程的推薦首選，現行考試指引將其過往職責劃分由 MLflow、TensorBoard 與 CloudWatch 分擔。",
+    "ai_summary": {
+      "key_points": "本題核心考點是區分訓練期間的三種監控/除錯工具（TensorBoard、MLflow、CloudWatch），並留意 SageMaker Debugger 已進入維護模式。情境中硬體資源正常但 loss 停滯，懷疑梯度與權重異常，因此需使用 TensorBoard 深入檢視模型內部張量分佈。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Amazon CloudWatch 用於監控系統與硬體層級指標（CPU/GPU/記憶體/磁碟）及設定警示；本題硬體使用率已正常，且無法觀察梯度與權重。"
+        },
+        {
+          "letter": "B",
+          "purpose": "SageMaker Debugger 曾用於規則式訓練除錯，但現已處於維護模式，不再是 AWS 推薦的新工作流程首選工具。"
+        },
+        {
+          "letter": "C",
+          "purpose": "SageMaker AI 上的 TensorBoard 專門用於視覺化模型訓練內部動態，包含損失曲線、梯度分佈與權重直方圖；精準解決排查梯度不穩定與不收斂的需求。"
+        },
+        {
+          "letter": "D",
+          "purpose": "MLflow 專長於跨多次實驗追蹤超參數、純量指標、構件與譜系；不適合用來深度視覺化單次訓練中的梯度與權重直方圖。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 26,
+    "question_zh": "某公共廣播電台網路的 ML 平台團隊執行 Amazon SageMaker AI 端點以進行音訊分類，並使用 Amazon Bedrock 模型進行逐字稿摘要。這些工作負載具有可預測的週期性用量，但近期的實驗引發了多次調高服務容量的請求。財務部門希望團隊為週期性 ML 用量尋找節省成本的機會，並確保容量成長符合經核准的營運上限。ML 工程師應該採取哪兩項行動？（選擇兩項）",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "使用 Amazon CloudWatch 儀表板將端點 CPU 指標分組，並僅依據使用率圖表購買承諾方案。",
+        "feedback_zh": "CloudWatch 適合監控延遲、錯誤、呼叫次數與資源使用率等營運指標。單憑 CPU 圖表並無法提供評估節省承諾方案所需的成本與用量分析。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "使用 AWS Service Quotas 檢視已套用的配額，並僅在有充分理由時才申請 SageMaker AI 或 Bedrock 的配額變更。",
+        "feedback_zh": "Service Quotas 能協助團隊檢視已套用的配額數值、瞭解容量上限並管理配額調升申請。這支援了容量成長的營運防護機制，儘管它不能取代衡量金額支出的預算（Budget）。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "使用 AWS CloudTrail Insights 偵測異常的 API 寫入活動，並為週期性推論流量計算折扣。",
+        "feedback_zh": "CloudTrail Insights 適用於偵測管理事件中的異常帳戶活動模式。它無法計算成本節省機會，也不會為 ML 工作負載提供 Savings Plans 建議。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "使用 AWS Cost Explorer 分析用量趨勢，並檢視週期性 SageMaker AI 用量的 Savings Plans 建議。",
+        "feedback_zh": "Cost Explorer 適合分析長期成本與用量模式並預測支出。針對可預測的週期性用量，Savings Plans 建議能協助評估購買承諾是否能降低運算成本。"
+      },
+      {
+        "letter": "E",
+        "text_zh": "使用 AWS Config 規則強制執行每月支出上限，並自動核准較大的 SageMaker AI 端點配額。",
+        "feedback_zh": "AWS Config 用於記錄資源組態並依據合規規則評估資源。它無法強制執行每月成本上限，也不會自動核准 SageMaker AI 端點的服務配額變更。"
+      }
+    ],
+    "explanation_zh": "ML 維運的成本最佳化始於在調整基礎設施前先量測實際用量與支出。AWS Cost Explorer 協助團隊分析趨勢、篩選與分組成本、預測未來用量，並針對可預測的週期性用量評估 Savings Plans 等節省機會。這比僅憑營運指標來決定購買承諾更適合穩定的 SageMaker AI 端點工作負載。\n\nAWS Service Quotas 則是容量治理的正確工具。配額雖然不會直接限制花費金額，但能控制在有人申請調升之前最多可消耗多少服務容量。針對 SageMaker AI 與 Amazon Bedrock，檢視已套用的配額並僅在使用率與業務需求皆合理時才核准調升，有助於防止容量失控成長，同時維持正常營運。\n\nCloudWatch、CloudTrail 與 AWS Config 雖然也是重要的維運與治理服務，但解決的是不同問題：CloudWatch 監控工作負載健康度，CloudTrail 記錄 API 活動，AWS Config 追蹤資源組態與合規狀態。這些服務皆無法取代 Cost Explorer 的成本趨勢分析或 Service Quotas 的服務容量控管。詳細資訊請參閱 AWS Cost Explorer [https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html]、AWS Service Quotas [https://docs.aws.amazon.com/servicequotas/latest/userguide/intro.html]、Amazon Bedrock quotas [https://docs.aws.amazon.com/bedrock/latest/userguide/quotas.html] 及 Amazon SageMaker AI quotas [https://docs.aws.amazon.com/sagemaker/latest/dg/regions-quotas.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是 ML 維運中的「成本最佳化（FinOps）」與「服務容量治理」。情境有兩大需求：為可預測的週期性 SageMaker 用量尋找省錢方案（AWS Cost Explorer + Savings Plans 建議），以及控管服務容量成長不超出核准上限（AWS Service Quotas）。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Amazon CloudWatch 用於監控端點效能與資源使用率（CPU、延遲、錯誤數）；缺乏計費與折扣模型，不能單靠 CPU 圖表決定購買承諾方案。"
+        },
+        {
+          "letter": "B",
+          "purpose": "AWS Service Quotas 用於集中檢視與管理各服務（SageMaker、Bedrock）的容量上限與配額調升申請；能有效控制容量成長符合核准的營運限額。"
+        },
+        {
+          "letter": "C",
+          "purpose": "AWS CloudTrail Insights 用於偵測異常的帳戶 API 管理活動（資安與稽核）；與成本折扣計算或 Savings Plans 無關。"
+        },
+        {
+          "letter": "D",
+          "purpose": "AWS Cost Explorer 用於分析歷史支出與用量趨勢，並提供 SageMaker Savings Plans 購買建議；完全符合為週期性 ML 用量尋找節省機會的需求。"
+        },
+        {
+          "letter": "E",
+          "purpose": "AWS Config 用於記錄資源組態變更與檢查合規性；不能用來設定每月花費預算上限（那是 AWS Budgets 的功能），也不會自動核准服務配額。"
+        }
+      ]
+    }
+  }
+]

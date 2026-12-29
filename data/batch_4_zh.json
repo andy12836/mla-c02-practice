@@ -1,0 +1,644 @@
+[
+  {
+    "id": 40,
+    "question_zh": "一間博物館數位化實驗室正在 Amazon SageMaker AI 中微調一個文字生成模型，以根據策展人筆記建立館藏目錄描述。MLflow 與 TensorBoard 中的訓練指標顯示，訓練損失（training loss）持續下降，但驗證損失（validation loss）在訓練進行到一半時達到最低點，隨後在後續遍歷資料集的過程中上升。實驗室希望在不增加訓練成本的情況下減少過擬合（overfitting）。\n\nML 工程師在下一次訓練執行時應該進行哪項調整？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "增加 epoch 數或最大訓練步數（maximum training steps），以持續降低訓練損失。",
+        "feedback_zh": "這項調整不正確，因為對資料進行額外的遍歷很可能會惡化已觀察到的過擬合模式。當驗證損失已經開始上升時，單看訓練損失並不是正確的判斷訊號。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "在下一次執行中保持 epoch 數不變，同時減少批次大小（batch size）。",
+        "feedback_zh": "這項調整不正確，因為較小的批次大小會改變最佳化行為，並可能增加每個 epoch 的參數更新次數，但無法直接讓訓練在驗證表現最佳的時間點停止。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "減少 epoch 數或最大訓練步數，使訓練在接近最低驗證損失的位置停止。",
+        "feedback_zh": "這項調整正確，因為驗證損失的變化趨勢表明模型在訓練進行到特定階段後開始過擬合。減少 epoch 數或訓練步數可讓訓練在模型於驗證資料上泛化能力最佳的位置附近結束。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "在下一次執行中保持 epoch 數不變，同時增加批次大小（batch size）。",
+        "feedback_zh": "這項調整不正確，因為批次大小影響每次最佳化更新所使用的樣本數，但並未直接解決訓練時間過長的問題。維持相同的 epoch 數仍會讓模型對資料集進行相同次數的完整遍歷。"
+      }
+    ],
+    "explanation_zh": "當訓練損失持續下降而驗證損失卻上升時，表示模型對訓練樣本的擬合越來越緊密，但對未見過資料的泛化能力卻變差。在這種情況下，務實的超參數調整方式是減少 epoch 數或最大訓練步數，使訓練在接近驗證損失最低點時結束。\n\nepoch 數控制模型完整遍歷訓練資料集的次數，而訓練步數（step count）則限制最佳化器（optimizer）的更新次數。兩者皆可作為訓練長度的控制項，因此調降其中任一項都能減少過擬合，同時也能降低訓練成本。批次大小對於記憶體使用、收斂行為與更新穩定性相當重要，但在不改變訓練長度的情況下單純調整批次大小，並不是解決模型訓練過久最直接的方法。\n\n實務上，團隊常會利用 MLflow 或 TensorBoard 曲線找出驗證指標停止改善的時間點，再於後續訓練中更新超參數或加入早停（early stopping）策略。如需更多關於文字生成微調超參數（例如 epochCount、batchSize 與 learningRate）的 AWS 指引，請參閱 SageMaker text generation fine-tuning hyperparameters [https://docs.aws.amazon.com/sagemaker/latest/dg/autopilot-llms-finetuning-hyperparameters.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點在於透過訓練與驗證損失曲線診斷過擬合（overfitting）並調整訓練超參數。關鍵情境為訓練損失持續下降、但驗證損失在中途達最低點後回升，且限制條件為不能增加訓練成本，因此最直接有效的方法是縮短訓練週期（減少 epochs 或 steps）。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "增加 epoch 或訓練步數適用於模型欠擬合（underfitting）且驗證損失仍在下降的情境；在此處只會加劇過擬合並增加訓練成本。"
+        },
+        {
+          "letter": "B",
+          "purpose": "縮小 batch size 用於降低記憶體用量或增加梯度更新雜訊，但保持 epoch 不變仍會讓模型過度訓練，無法解決訓練過久的問題。"
+        },
+        {
+          "letter": "C",
+          "purpose": "減少 epoch 或最大訓練步數（類似手動早停）能讓模型停在泛化能力最佳的驗證損失最低點附近，既減少過擬合又降低成本，完全符合需求。"
+        },
+        {
+          "letter": "D",
+          "purpose": "增大 batch size 可提升硬體平行度並使梯度估計更平滑，但維持相同 epoch 數並未縮短模型遍歷資料的次數，無法直接修正過擬合。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 41,
+    "question_zh": "一家工業機器人製造商的 ML 營運團隊在 Amazon SageMaker AI 即時端點（real-time endpoint）上執行故障預測模型。應用程式團隊在維修結果回報後，已於每晚計算延遲的模型品質分數（例如 recall 與 false-positive rate）。營運團隊希望建立一個單一儀表板，將這些延遲的品質趨勢與端點健康指標一併呈現，以便工程師在部署後調查效能退化（regressions）。\n\n哪種解決方案能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "為 SageMaker API 呼叫建立 CloudTrail 追蹤（trail），並將管理事件計數加入營運儀表板。",
+        "feedback_zh": "CloudTrail 用於記錄 API 活動，例如誰在何時變更了資源。管理事件計數無法代表模型的 recall、false-positive rate、端點延遲或其他執行時期效能訊號。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "將延遲的品質分數發佈為 CloudWatch 自訂指標（custom metrics），並與 SageMaker 端點指標一同繪製成圖表。",
+        "feedback_zh": "此選項將應用程式專屬的模型品質量測結果與 SageMaker 端點遙測資料整合在同一個監控檢視中。CloudWatch 支援在同一儀表板上顯示 AWS 服務指標與自訂指標，因此團隊能同時監控營運健康度與延遲的品質訊號。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "為 SageMaker 端點設定建立 AWS Config 規則，並使用合規狀態作為品質儀表板。",
+        "feedback_zh": "AWS Config 適合用於記錄組態變更並依合規規則評估資源。合規狀態無法顯示工程師在調查效能退化時所需的模型品質趨勢或端點效能指標。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "在 CloudWatch 儀表板上僅繪製 SageMaker 端點的調用次數、延遲、錯誤與資源使用率。",
+        "feedback_zh": "內建的端點指標對於基礎設施與推論服務的健康狀態相當重要，但此選項遺漏了以延遲標籤計算出的品質分數，無法滿足同時監控模型品質趨勢與端點健康度的需求。"
+      }
+    ],
+    "explanation_zh": "正式環境的 ML 監控通常需要的不只是基礎設施遙測資料。CloudWatch 儀表板除了可以顯示 SageMaker AI 端點指標（例如流量、延遲、錯誤與資源健康度），也能納入應用程式針對特定工作負載訊號所發佈的自訂指標。在本情境中，延遲回報的維修結果是模型品質量測的來源，因此將這些分數發佈為自訂指標，能讓團隊在單一營運檢視中將模型品質趨勢與服務健康度並列觀察。\n\nCloudTrail 與 AWS Config 解決的是不同的營運問題。CloudTrail 用於稽核 API 呼叫與帳戶活動，而 AWS Config 則追蹤資源組態與合規性隨時間的變化。這些服務在調查事件時可能有幫助，但並非用來繪製模型 recall 或 false-positive rate 趨勢的主要機制。如需更多資訊，請參閱 CloudWatch dashboards overview [https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Dashboards.html] 與 SageMaker AI metrics in CloudWatch [https://docs.aws.amazon.com/sagemaker/latest/dg/monitoring-cloudwatch.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是如何在正式環境中整合基礎設施監控與延遲的模型品質指標（如 recall、FPR）。關鍵需求是要在「單一儀表板」中同時呈現 SageMaker 即時端點的健康狀態與每日批次計算出的模型品質分數。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "AWS CloudTrail 用於稽核與追蹤 API 呼叫記錄（誰在何時改了什麼），不提供模型品質指標或推論端點效能數據。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Amazon CloudWatch 自訂指標（Custom Metrics）可接收應用程式發佈的業務與模型品質分數，並與內建的 SageMaker 端點指標整合在同一儀表板，完美符合需求。"
+        },
+        {
+          "letter": "C",
+          "purpose": "AWS Config 用於追蹤 AWS 資源組態變更與合規性檢查，無法呈現模型預測品質或端點推論延遲趨勢。"
+        },
+        {
+          "letter": "D",
+          "purpose": "CloudWatch 內建的 SageMaker 端點指標只涵蓋系統營運健康度（延遲、錯誤、流量），缺少題目要求的延遲模型品質分數。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 42,
+    "question_zh": "一家大眾運輸機構的 ML 營運團隊執行公車到站延誤預測模型，該模型從多個上游系統接收路線、站點、時刻表、天氣與載客量等特徵。近期的部署並未更改模型程式碼，但營運人員懷疑每日評分資料（scoring data）的靜默變更正在影響預測品質。實際到站結果（ground-truth）僅在每週末進行營運對帳後才會取得。\n\n團隊應該採取哪兩項行動，以偵測可能影響模型效能的資料分佈變更？（請選擇兩項。）",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "檢查傳入記錄中是否有遺漏欄位、格式錯誤的值、未見過的類別以及超出範圍的違規值。",
+        "feedback_zh": "此行動正確，因為輸入資料問題往往是正式環境資料群體不再與模型驗證資料相似的最早可觀察徵兆。在標籤尚未到達前，遺漏特徵、格式錯誤的值、新類別與預期外的數值範圍就可能改變模型對請求的解讀。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "檢視 CloudTrail 中關於端點變更的 API 活動，並針對異常的組態寫入發出警示。",
+        "feedback_zh": "此行動不正確，因為 CloudTrail 的設計目的是記錄 API 活動並支援稽核使用者、角色與服務的動作。它有助於確認誰修改了端點組態，但不會分析特徵值或預測分佈。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "延後監控直到標籤到達，並僅評估 accuracy、precision、recall 與 F1。",
+        "feedback_zh": "此行動不正確，因為當標籤延遲到達時，結果指標雖然重要，但不足以用於早期漂移（drift）偵測。等待標籤可能導致分佈變化在團隊察覺前就已影響正式環境預測數天。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "在評分資料上啟用 KMS 加密，並稽核金鑰使用事件以尋找異常存取模式。",
+        "feedback_zh": "此行動不正確，因為 AWS KMS 透過加密與存取控制來保護資料，但加密與金鑰使用稽核並不會量測資料值是否已偏離模型預期的分佈。"
+      },
+      {
+        "letter": "E",
+        "text_zh": "持續追蹤預測分數分佈隨時間的變化，並調查與已接受基準（baseline）之間的持續性偏移。",
+        "feedback_zh": "此行動正確，因為在 ground truth 延遲的情況下，模型輸出分佈是相當有用的正式環境訊號。預測分數的持續偏移本身雖不足以證明模型失效，但可揭示輸入資料群體或上游處理程序的變化，進而觸發調查。"
+      }
+    ],
+    "explanation_zh": "要在正式環境中偵測資料分佈變化，必須依賴在業務結果或真實標籤到達之前就能取得的訊號。對於表格型預測系統而言，有效的訊號包含輸入資料檢查（例如遺漏或格式錯誤的特徵、預期外的範圍與未見過的類別），以及預測或分數分佈監控，用以觀察模型輸出是否偏離已知基準。\n\n沒有單一指標或閾值能保證所有模型都處於健康狀態。預測分數的偏移可能反映季節性變化、載客量的正常變動，或是上游資料管線異常，因此監控系統應觸發人工調查，而非自動假設必須重新訓練。accuracy 與 F1 等結果指標在標籤到達後依然有價值，但在本情境中屬於落後指標（lagging indicators）。\n\nCloudTrail 與 KMS 解決的是不同的營運需求。CloudTrail 用於稽核 API 呼叫與組態變更，而 KMS 負責資料加密與存取控制。這些控制措施對於安全營運 ML 系統至關重要，但並不會檢查指示資料漂移（data drift）的特徵或輸出分佈。\n\nAWS 文件在 SageMaker 正式環境監控的脈絡下說明了這些概念，包括將擷取的正式環境資料與基準進行比較，並透過報表與指標呈現漂移相關結果。相關監控模式請參閱 Data quality monitoring [https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-data-quality.html] 與 SageMaker Model Monitor overview [https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是「延遲標籤（delayed ground truth）」情境下的資料漂移（data drift）與預測漂移監控。由於真實結果每週才結算一次，團隊無法只靠準確率等落後指標，必須在標籤到達前即時監控「輸入特徵品質」與「模型輸出分數分佈」。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "輸入資料品質檢查（Data Quality Monitoring）能即時抓出缺漏值、格式錯誤、新類別與數值超界，是最早發現上游資料異常的領先指標，符合需求。"
+        },
+        {
+          "letter": "B",
+          "purpose": "AWS CloudTrail 負責稽核 API 與組態變更，與本題「程式碼與端點未變、上游資料靜默改變」的資料分佈問題無關。"
+        },
+        {
+          "letter": "C",
+          "purpose": "依賴真實標籤的模型品質指標（accuracy、F1 等）屬於落後指標，在標籤延遲一週的情況下無法做到及早偵測。"
+        },
+        {
+          "letter": "D",
+          "purpose": "AWS KMS 用於資料加密與金鑰存取稽核，屬於資安控制而非資料分佈或漂移監控工具。"
+        },
+        {
+          "letter": "E",
+          "purpose": "監控模型預測分數分佈相較於基準的持續偏移，無需等待真實標籤即可及早發現輸入族群變化或上游異常，符合需求。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 43,
+    "question_zh": "一家線上學習平台的 ML 平台團隊正在為課程推薦模型準備訓練資料。原始輸入包含 Amazon S3 中的點擊流（clickstream）JSON 檔案、Amazon S3 中的課程目錄 Parquet 檔案，以及透過 JDBC 來源公開的講師屬性資料。團隊必須合併這些資料來源、透過自訂轉換計算工作階段層級（session-level）特徵，並在無需管理伺服器的情況下排程執行資料準備作業。\n\n哪種解決方案能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "建立 Amazon QuickSight 資料集以讀取 S3 與 JDBC 來源，新增工作階段計算欄位，並將分析輸出作為訓練資料集。",
+        "feedback_zh": "QuickSight 主要用於商業智慧分析與視覺化，其資料準備能力相較於 ETL 作業較為有限，並不適合用來執行排程化的自訂資料工程管線，以在 Amazon S3 中產出可重複使用的訓練資料集。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "建立搭配 Lambda 轉換的 Amazon Data Firehose 傳輸串流，以合併傳入記錄、緩衝資料，並將合併後的資料集傳送至 Amazon S3。",
+        "feedback_zh": "Amazon Data Firehose 的設計目的是將串流資料近即時地傳送至 Amazon S3、Amazon Redshift 與 Amazon OpenSearch Service 等目的地，並不適合用來讀取既有的 S3 檔案與 JDBC 來源、進行跨來源的批次關聯（batch join）並計算工作階段層級特徵。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "建立排程執行的 PySpark AWS Glue ETL 作業，以讀取 S3 與 JDBC 來源、執行關聯（joins）與工作階段邏輯，並將合併後的資料集寫入 Amazon S3。",
+        "feedback_zh": "此選項支援無伺服器（serverless）ETL、排程執行，以及超越簡單視覺化準備的自訂程式碼轉換。AWS Glue 作業可使用 Apache Spark 處理超出單機記憶體規模的資料集，並將準備好的訓練資料寫回 Amazon S3。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "建立使用 pandas 的 SageMaker 筆記本，下載 S3 與 JDBC 來源、執行關聯與工作階段邏輯，並將合併後的資料集上傳至 Amazon S3。",
+        "feedback_zh": "pandas 筆記本適合探索性分析或小型資料集，但它依賴單一運算環境與本機記憶體。本情境需要無需管理伺服器的排程化、大規模資料準備工作流程，因此託管式 Spark ETL 作業更為合適。"
+      }
+    ],
+    "explanation_zh": "當訓練資料準備工作需要結合多個資料來源、套用自訂轉換邏輯，並在無需管理叢集的情況下重複排程執行時，AWS Glue ETL 作業是相當實用的選擇。Glue 作業採用託管式 Apache Spark 處理環境，讓工程師能以程式碼撰寫關聯與特徵工程邏輯，同時由 AWS 處理底層基礎設施。關於視覺化與程式碼撰寫方式，請參閱 Authoring jobs in AWS Glue [https://docs.aws.amazon.com/glue/latest/dg/author-job-glue.html]，而合併資料集的程式設計抽象概念則可參考 AWS Glue DynamicFrame programming [https://docs.aws.amazon.com/glue/latest/dg/aws-glue-api-crawler-pyspark-extensions-dynamic-frame.html]。\n\n此處的關鍵取捨在於互動式分析、串流傳輸與可重複執行的批次 ETL 之間。QuickSight 可為儀表板準備資料，但並非用於 ML 訓練資料的排程特徵工程管線；Amazon Data Firehose 可轉換並傳輸串流記錄，但無法對既有檔案與 JDBC 來源進行批次關聯；pandas 筆記本雖然具彈性，但當資料超出本機記憶體且工作流程必須穩定排程執行時，單一筆記本環境並不是理想的選擇。",
+    "ai_summary": {
+      "key_points": "本題核心考點是為多來源批次資料準備與特徵工程挑選合適的 AWS 服務。關鍵需求包括整合 S3（JSON、Parquet）與 JDBC 異質來源、撰寫自訂 session-level 特徵邏輯、定期排程執行，且必須為「無伺服器（serverless）」。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Amazon QuickSight 是 BI 視覺化與報表工具，雖然支援簡單計算欄位，但不適合用來建立排程化的自訂 ML 訓練資料 ETL 管線。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Amazon Data Firehose 用於近即時擷取與傳遞串流資料至目的地，無法對既有 S3 靜態檔案與 JDBC 資料庫做批次關聯（batch join）。"
+        },
+        {
+          "letter": "C",
+          "purpose": "AWS Glue ETL（PySpark）是無伺服器分散式 Spark ETL 服務，原生支援讀取 S3 與 JDBC、執行複雜關聯與自訂轉換並排程輸出至 S3，完全符合需求。"
+        },
+        {
+          "letter": "D",
+          "purpose": "SageMaker Notebook 搭配 pandas 適合互動式探索與小資料量處理，受限於單機記憶體且需要維護實例，不適合無伺服器排程生產管線。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 44,
+    "question_zh": "一家臨床文件供應商的 AI 平台團隊使用 Amazon Bedrock 產生門診摘要草稿。工程師正在測試多個在系統指令（system instructions）、對話歷史與檢索脈絡（retrieved context）長度上各有不同的提示詞範本（prompt templates）。團隊希望在將每個候選提示詞送交基礎模型（foundation model）推論之前，先估算輸入 token 的成本影響。部署之後，團隊也希望比較正式環境中實際的 token 使用模式。\n\n哪種解決方案最能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "對候選提示詞使用 Amazon Bedrock CountTokens API、套用模型 token 費率，並在 Amazon CloudWatch 中追蹤 token 指標。",
+        "feedback_zh": "此方法可在不執行完整推論的情況下估算候選請求的 token 用量，有助於在提示詞測試期間避免不必要的模型呼叫。部署後，CloudWatch token 指標則能協助團隊比較正式環境的實際使用模式。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "將提示詞測試部署至 Amazon SageMaker Serverless Inference、套用實例小時定價，並在 AWS CloudTrail 中追蹤 API 變更。",
+        "feedback_zh": "SageMaker Serverless Inference 是 SageMaker 模型的託管選項，並非用來估算 Amazon Bedrock 提示詞 token 用量的方式。CloudTrail 用於記錄 API 活動以供稽核，並非比較 token 消耗量或估算 FM 推論費用的主要工具。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "為每個評估中的 FM 設定 Amazon Bedrock Provisioned Throughput、套用 Model Unit 定價，並在 Cost Explorer 中追蹤總支出。",
+        "feedback_zh": "Provisioned Throughput 適合穩定高流量的工作負載或特定必要情境（例如部分客製化模型的使用），但並非在測試期間估算提示詞 token 影響的最佳方式。它會增加固定的容量成本，也無法避免對候選提示詞進行不必要的評估呼叫。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "針對最大的 FM 調用每個候選提示詞、套用平均請求延遲，並在 Amazon CloudWatch 中追蹤基礎設施指標。",
+        "feedback_zh": "對每個候選提示詞執行完整推論反而會增加團隊試圖估算與控制的成本。延遲與基礎設施指標雖有助於效能監控，但無法直接估算以 token 計費的 FM 推論成本。"
+      }
+    ],
+    "explanation_zh": "對於許多基礎模型而言，正式環境的推論成本高度取決於輸入與輸出 token 數。提示詞文字、對話歷史、檢索脈絡與回應長度都會影響費用，因此在評估提示詞變更時，不應只考量品質變化，也應考量成本影響。Amazon Bedrock CountTokens API 非常實用，因為它能讓工程師在執行推論前先估算請求的 token 數量，藉此減少提示詞迭代過程中的浪費。\n\n部署上線後，團隊仍需具備營運可視性，因為實際的輸出長度與使用者行為可能與測試假設不同。CloudWatch token 指標與成本歸因報表有助於將應用程式行為與實際支出建立關聯，而 Bedrock 定價模型則說明了為何 token 數量與模型選擇至關重要。相關成本管理背景請參閱 Amazon Bedrock pricing [https://aws.amazon.com/bedrock/pricing/] 頁面與 Amazon Bedrock cost management best practices [https://docs.aws.amazon.com/bedrock/latest/userguide/cost-mgmt-best-practices.html] 文件。",
+    "ai_summary": {
+      "key_points": "本題核心考點是 Amazon Bedrock 的推論成本事前估算與事後監控。關鍵需求有二：部署前「不實際執行推論」即可估算各候選提示詞的輸入 token 成本，以及部署後能追蹤正式環境的實際 token 使用趨勢。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Bedrock CountTokens API 可在不觸發模型推論與計費的情況下精準計算輸入 token 數，搭配 CloudWatch 的 Bedrock token 指標即可同時滿足事前估算與事後監控。"
+        },
+        {
+          "letter": "B",
+          "purpose": "SageMaker Serverless Inference 用於託管 SageMaker 模型（與 Bedrock 無關），且 CloudTrail 僅稽核 API 呼叫，無法統計 token 用量。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Bedrock Provisioned Throughput 適用於高吞吐量、穩定流量或客製化模型，需支付固定 Model Unit 費用，不適合用於提示詞測試階段的成本估算。"
+        },
+        {
+          "letter": "D",
+          "purpose": "直接呼叫最大 FM 執行推論會產生不必要的推論費用，且延遲與基礎設施指標無法直接換算為按 token 計價的成本。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 45,
+    "question_zh": "一家法律研究出版商的 AI 營運團隊使用 Amazon Bedrock 基礎模型為訂閱者摘要最新的法院判決意見書。上線後，團隊需要針對推論流量、回應延遲、token 消耗量、節流（throttling）與錯誤建立持續性的正式環境可視性，以便工程師在工作負載發生變化時設定警示。在此需求中，團隊不需要針對基準資料集（benchmark dataset）為生成的答案評分。\n\n哪種解決方案能以最少的營運負擔（LEAST operational overhead）滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "針對提示詞資料集執行 Amazon Bedrock 模型評估（model evaluation）作業，並將品質、安全性與偏誤報表作為發佈閘門。",
+        "feedback_zh": "Amazon Bedrock 評估功能適合用於針對資料集衡量模型行為（包含品質與安全性相關指標），但無法為即時推論流量提供延遲、節流、錯誤與 token 消耗量的持續性正式環境監控。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "將生成的回應匯出至 Amazon S3，並於每晚使用 Amazon Athena 查詢日誌以估算 token 總數與延遲趨勢。",
+        "feedback_zh": "若應用程式記錄了所需資料，存放在 Amazon S3 的應用程式日誌確實可支援離線分析。但此方法增加了自訂的營運工作，且無法為即時工作負載變化提供託管式、近即時的監控與警示能力。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "使用 AWS CloudTrail 記錄 Amazon Bedrock API 呼叫，並啟用 CloudTrail Insights 以偵測異常的帳戶管理活動模式。",
+        "feedback_zh": "CloudTrail 適合用於稽核 API 活動與識別異常的管理活動模式，但並非設計用來提供營運推論指標，例如回應延遲、token 使用量、節流次數或執行時期錯誤率。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "在 Amazon CloudWatch 中監控 Amazon Bedrock 執行時期指標（runtime metrics），以追蹤推論流量、回應延遲、token 使用量、節流與錯誤。",
+        "feedback_zh": "Amazon Bedrock 會自動發佈適合監控即時推論行為的執行時期指標。CloudWatch 儀表板與警示可直接追蹤流量、延遲、token 使用量、節流與錯誤，無需建置自訂指標管線。"
+      }
+    ],
+    "explanation_zh": "對於正式環境的基礎模型應用程式而言，執行時期監控與模型評估解決的是不同的問題。CloudWatch 執行時期指標能協助營運人員掌握即時推論是否健康，包含流量大小、延遲、token 消耗量、節流與錯誤。當需求為持續可視性與警示，而非針對生成答案進行離線評分時，這正是最佳選擇。\n\nAmazon Bedrock 評估功能依然重要，但其主要用途是透過提示詞資料集、人工評審、自動化指標或 LLM-as-a-judge 工作流程來評估模型或應用程式行為。這使它適合用於發佈驗證、模型比較、安全性檢查與回歸測試，而非作為即時營運警示的主要機制。CloudTrail 則可作為輔助工具，記錄 API 活動以供稽核與調查；而自訂的 S3 加 Athena 分析雖然日後可能有助於深入查詢，但通常比託管式 CloudWatch 指標具有更高的延遲與營運負擔。\n\n請參閱 Amazon Bedrock 文件中的 monitoring runtime metrics [https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html] 與 Amazon Bedrock evaluations 概觀 [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是區分 Amazon Bedrock 的「執行時期營運監控」與「離線模型品質評估」。關鍵需求是低營運負擔、持續追蹤即時推論指標（流量、延遲、token、throttling、錯誤）並設定警示，且明確排除基準資料集品質評分。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Amazon Bedrock Model Evaluation 用於對資料集進行品質、安全性與偏誤評分（適合發佈前驗證），無法提供即時營運指標與警示。"
+        },
+        {
+          "letter": "B",
+          "purpose": "S3 搭配 Amazon Athena 適合離線批次日誌分析，但每晚查詢不具即時性且需自行維護日誌匯出與查詢管線，營運負擔較高。"
+        },
+        {
+          "letter": "C",
+          "purpose": "AWS CloudTrail 與 CloudTrail Insights 用於安全稽核與偵測異常管理 API 活動，不提供延遲、token 消耗或節流等推論效能指標。"
+        },
+        {
+          "letter": "D",
+          "purpose": "Amazon CloudWatch 原生接收 Bedrock 執行時期指標（如 Invocations、InvocationLatency、InputTokenCount、InvocationThrottles），可開箱即用設定儀表板與警示，營運負擔最低。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 46,
+    "question_zh": "一家訂閱制健身應用程式的分析團隊正在為客戶流失（churn）模型準備個人檔案與活動資料。一個名為 preferred_workout_type 的類別型特徵在許多會員身上都有遺漏值，且團隊僅有有限的歷史資料。這些遺漏值似乎與其他個人檔案屬性及註冊行為有關，因此團隊希望在清理資料的同時，盡可能保留最多資料列並利用這些關聯性。\n\n團隊應該採用哪種方法？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "使用該欄位值計算出的算術平均數來取代遺漏的運動類別。",
+        "feedback_zh": "像運動類型這樣的無序類別（unordered category）並沒有有意義的算術平均數。此做法在前處理期間不是會失敗，就是會產生無效的特徵表示。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "使用以相關個人檔案特徵訓練出的模型式插補法（model-based method）來填補遺漏的運動類別。",
+        "feedback_zh": "此方法可保留資料列，並利用現有資料中的關聯性來估計遺漏的類別值。當直接刪除會浪費有限的訓練資料，且遺漏並非純粹隨機時，模型式插補相當合適。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "刪除所有遺漏運動類別的記錄，以防止模型式插補產生誤差。",
+        "feedback_zh": "刪除資料列雖然簡單，但與保留有限歷史資料的需求相衝突。此外，若遺漏與註冊行為或個人檔案屬性有關，完整刪除資料列也可能改變訓練資料的分佈。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "根據 KNN 距離對最鄰近的數值鄰居取平均，以填補遺漏的運動類別。",
+        "feedback_zh": "KNN 插補通常會對相似資料列的值取平均，這較適合數值型資料而非無序類別。此選項並未提供從平均後的鄰居產出有效類別值的方法。"
+      }
+    ],
+    "explanation_zh": "遺漏值清理方法應配合特徵資料型別與業務限制。KNN 風格的平均法常見於數值型資料的插補，因為平均值對數字具有意義；但無序類別需要能預測或指派類別的方法，而非計算數值平均。\n\n當許多資料列包含遺漏的類別值，且這些遺漏值與其他欄位存在關聯（非完全隨機遺漏）時，模型式插補（model-based imputation）能在利用相關特徵訊號的同時保留珍貴的資料列。這種方法雖然比刪除資料列或填入固定常數更複雜，但在資料集規模較小且遺漏具有資訊量時，往往是更好的權衡。Amazon SageMaker Data Wrangler 與 SageMaker Canvas 皆提供實用的清理工作流程來處理遺漏值並檢視資料品質，詳見 SageMaker Data Wrangler transforms [https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler-transform.html] 與 Prepare data in SageMaker Canvas [https://docs.aws.amazon.com/sagemaker/latest/dg/canvas-prepare-data.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是針對「類別型特徵（categorical feature）」與「小資料集、非隨機遺漏（MAR）」選擇正確的遺漏值處理（imputation）策略。關鍵限制包括不能大量刪減資料列、特徵為無序類別（不能取平均），且遺漏值與其他欄位有關聯。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "算術平均數插補僅適用於連續數值型特徵，套用在無序類別（如運動類型）上在數學與語意上皆無意義。"
+        },
+        {
+          "letter": "B",
+          "purpose": "模型式插補（如利用其他特徵訓練分類器預測缺漏類別）能保留資料列並捕捉欄位間的關聯性，非常適合小資料集且具關聯性的類別遺漏值。"
+        },
+        {
+          "letter": "C",
+          "purpose": "直接刪除含遺漏值的資料列會大幅縮減本就有限的歷史資料，且在遺漏與其他屬性相關時會引入選擇偏差（selection bias）。"
+        },
+        {
+          "letter": "D",
+          "purpose": "對 KNN 鄰居「取平均」是數值型插補做法（類別型應採多數決而非平均），因此無法產出合理的類別值。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 47,
+    "question_zh": "一家製藥安全團隊正在評估一個根據病例筆記草擬不良事件摘要的生成式 AI 應用程式。團隊擁有由領域專家（SME）撰寫的參考摘要。有效的模型輸出經常使用與參考摘要不同的措辭，但評估方法應該獎勵能夠保留相同語意的輸出。\n\n哪種評估方法最能滿足這些需求？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "使用 BERTScore 將生成的回應與 SME 參考回應進行比對評估。",
+        "feedback_zh": "BERTScore 透過上下文嵌入向量（contextual embeddings）與語意相似度來比較生成文字與參考文字。相較於依賴精確字詞重疊的指標，此方法對同義詞與改寫（paraphrasing）的敏感度較低。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "使用 ROUGE-L 將生成的回應與 SME 參考回應進行比對評估。",
+        "feedback_zh": "ROUGE-L 使用最長共同子序列（longest common subsequence）來評估生成文字與參考文字之間的重疊與順序。由於它仍以共享的詞彙序列為基礎，因此當主要目標是以不同措辭保留相同語意時，並非最佳選擇。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "使用 ROUGE-2 將生成的回應與 SME 參考回應進行比對評估。",
+        "feedback_zh": "ROUGE-2 衡量生成文字與參考文字之間的二元語法（bigram）重疊度。這在某些摘要檢查中有用，但會對未共享相同雙詞序列的合理改寫給予低分懲罰。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "使用精確比對（exact-match）評分將生成的回應與 SME 參考回應進行比對評估。",
+        "feedback_zh": "精確比對評分要求生成的回應必須與參考文字一字不差。對於自然語言生成任務而言這過於嚴苛，因為多個語意正確的摘要完全可能使用不同的措辭。"
+      }
+    ],
+    "explanation_zh": "在生成式 AI 的內容品質驗證中，評估指標必須符合評估目標。BERTScore 的設計目的是使用上下文嵌入向量（contextual embeddings）來比對候選回應與參考回應，因此即使措辭不同，也能捕捉語意相似度。當 SME 在意的是生成摘要是否保留原本含意，而非是否重複相同字詞時，BERTScore 是更合適的選擇。\n\nROUGE 指標在許多摘要任務中相當實用且具可解釋性，但它們是基於重疊單位（如單詞、n-gram 或子序列）計算的。ROUGE-2 專注於 bigram 重疊，而 ROUGE-L 則專注於最長共同子序列。由於表面文字與參考答案不同，這些指標往往會低估語意正確的改寫。\n\nAmazon Bedrock 模型評估支援使用提示詞資料集與品質相關指標來評估模型行為，並可納入基礎模型應用程式更廣泛的評估工作流程中。如需更多資訊，請參閱 Overview of Amazon Bedrock evaluations [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html] 與 Model evaluation metrics [https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-metrics.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是區分生成式 AI 的「語意型（embedding-based）」與「詞彙重疊型（lexical overlap）」評估指標。關鍵需求是允許模型使用不同措辭或同義詞，只要語意與專家參考摘要一致就應獲得高分。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "BERTScore 利用預訓練語言模型的上下文嵌入向量計算語意相似度，能有效識別同義詞與改寫，最符合保留語意的評估需求。"
+        },
+        {
+          "letter": "B",
+          "purpose": "ROUGE-L 透過最長共同子序列（LCS）衡量詞彙重疊與順序，對於使用不同字詞改寫的正確摘要容易給出偏低分數。"
+        },
+        {
+          "letter": "C",
+          "purpose": "ROUGE-2 計算雙詞（bigram）的字面重疊比例，偏向檢查表面用詞一致性，不適合鼓勵彈性改寫的語意評估。"
+        },
+        {
+          "letter": "D",
+          "purpose": "Exact-match 要求輸出與參考答案完全一字不差，僅適用於封閉式短答或擷取式問答，完全不適合自由文字摘要。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 48,
+    "question_zh": "一家區域型生鮮外送平台的 ML 營運團隊使用 AWS CodePipeline 建置 Python 推論服務、建立 Docker 映像檔，並在部署前執行 Amazon Inspector 漏洞檢查。一項提議的實作方式是將 IAM 使用者的存取金鑰（access key）儲存在程式碼儲存庫密鑰（repository secrets）中，以便掃描步驟能呼叫 AWS API。安全團隊要求自動化掃描必須繼續運作，但管線不得使用長期有效的 AWS 憑證，且必須遵循最小權限原則（least privilege）。\n\nML 工程師應如何為漏洞掃描步驟提供 AWS 存取權限？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "將 AdministratorAccess 附加到管線角色，並仰賴管線日誌來稽核掃描呼叫。",
+        "feedback_zh": "此方法雖然移除了儲存在儲存庫中的憑證，但授予的權限遠超出掃描步驟所需。透過日誌進行稽核並不能彌補在 CI/CD 管線中違反最小權限原則的風險。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "將 IAM 使用者的存取金鑰儲存在 AWS Secrets Manager 中，並將該密鑰注入掃描命令。",
+        "feedback_zh": "此方法雖比儲存在原始碼控制中更能保護密鑰，但依然依賴長期有效的 IAM 使用者憑證。題目要求管線不得使用長期 AWS 憑證，因此採用扮演服務角色（assumed service role）是更好的模式。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "從開發人員工作站於管線外部使用 IAM 使用者的存取金鑰來執行掃描。",
+        "feedback_zh": "此方法將漏洞檢查移出了自動化發佈工作流程，且依然依賴 IAM 使用者存取金鑰，既無法維持自動化掃描，也不符合避免長期憑證的要求。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "為 Amazon Inspector 掃描步驟使用具備最小權限的管線或建置服務角色（service role）。",
+        "feedback_zh": "此方法使用 AWS 服務角色來取代長期存取金鑰。角色權限可精準限定於掃描步驟及相關構件所需的範圍，在維持掃描自動化的同時落實最小權限原則。"
+      }
+    ],
+    "explanation_zh": "對於 AWS CI/CD 工作負載而言，首選的安全模型是讓管線或建置服務扮演（assume）一個僅授予該任務所需權限的 IAM 角色。在本情境中，漏洞掃描需要對 Amazon Inspector 及相關管線或映像檔構件的受控存取權，而不是廣泛的帳戶權限，也不應使用靜態的 IAM 使用者存取金鑰。\n\nAmazon Inspector 可整合至 CI/CD 工作流程中以掃描構件與容器映像檔，而 AWS CodePipeline 也提供託管式的 Amazon Inspector 掃描動作（scan action）。關鍵的安全判斷在於：掃描器應透過 AWS 執行環境（例如服務角色提供的臨時憑證）取得存取權，而不是透過儲存庫密鑰、建置腳本或開發人員工作站。\n\n將存取金鑰存放在密鑰管理服務中固然比寫死在程式碼裡好，但它仍是需要輪換與保護的長期憑證。授予管理員權限則是反模式，會擴大潛在受影響範圍（blast radius）；而手動在工作站掃描則會削弱自動化發佈閘門。使用最小權限的服務角色與自動化掃描，才能確保發佈流程既安全又可重複。請參閱 Integrating Amazon Inspector scans into CI/CD pipelines [https://docs.aws.amazon.com/inspector/latest/user/scanning-cicd.html] 與 CodePipeline Amazon Inspector scan action reference [https://docs.aws.amazon.com/codepipeline/latest/userguide/action-reference-InspectorScan.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是 AWS CI/CD 管線（CodePipeline + Amazon Inspector）中的 IAM 安全最佳實踐。關鍵限制包含：維持自動化掃描、禁用長期有效憑證（IAM user access keys），以及嚴格遵守最小權限原則（least privilege）。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "使用服務角色雖可免除長期金鑰，但附加 AdministratorAccess 嚴重違反最小權限原則，事後日誌稽核無法降低權限過大的風險。"
+        },
+        {
+          "letter": "B",
+          "purpose": "AWS Secrets Manager 適合存放資料庫密碼或第三方 API 金鑰，但若用來存放 IAM User access key，本質上仍在使用長期 AWS 憑證，不符合 AWS 內建服務角色的最佳實踐。"
+        },
+        {
+          "letter": "C",
+          "purpose": "改由開發人員本機手動執行會破壞 CI/CD 自動化發佈流程，且仍使用長期 IAM 使用者金鑰，違反兩項核心需求。"
+        },
+        {
+          "letter": "D",
+          "purpose": "IAM Service Role 透過 STS 自動核發短期臨時憑證，並可將政策精準限縮至 Amazon Inspector 掃描與必要構件，完全符合自動化、無長期憑證與最小權限的要求。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 49,
+    "question_zh": "一家海事保險分析團隊正在根據理賠照片與理算員筆記準備監督式訓練資料集。人工標註員負責指派損害類別與嚴重程度標籤。ML 工程師必須在訓練前提升標註資料集的完整性，並降低模型學習到不一致或錯誤標籤的風險。\n\nML 工程師應該採取哪兩項行動？（請選擇兩項。）",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "在標註新記錄之前，建立包含範例與邊界案例規則（edge-case rules）的標註指引。",
+        "feedback_zh": "明確的標註指引能減少臆測，並提升不同標註員之間的一致性。範例與邊界案例規則可協助標註人員在理賠證據模糊時套用相同的判斷標準。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "立即以首批完成的標籤進行訓練，並利用驗證準確率（validation accuracy）來找出錯誤的記錄。",
+        "feedback_zh": "先訓練可能會掩蓋資料品質問題，因為錯誤的標籤可能表現為模型誤差而非資料集缺陷。標籤驗證應在訓練前進行，以免模型學到原本可以避免的錯誤。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "使用 Amazon Bedrock Guardrails 取代標籤審查，並跳過檢視已標註的資料集。",
+        "feedback_zh": "Amazon Bedrock Guardrails 可用來評估或過濾生成式 AI 的輸入與回應，也可獨立於模型調用之外套用於文字。然而，Guardrails 無法取代監督式訓練標籤驗證、標註員一致性檢查或爭議理賠標籤的裁決（adjudication）。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "每當標註員對標籤意見不一致時，就刪除來自樣本數較少類別（underrepresented classes）的記錄。",
+        "feedback_zh": "僅因樣本難以判斷就加以移除會扭曲類別分佈，並可能加劇偏誤或類別不平衡（class imbalance）。對於意見分歧的項目應該進行審查與裁決，而非自動丟棄。"
+      },
+      {
+        "letter": "E",
+        "text_zh": "針對抽樣項目指派重疊審查（overlapping reviews），並在訓練前裁決意見分歧。",
+        "feedback_zh": "多人重疊審查能讓團隊比較標註員之間的一致性，並找出需要修正的標籤。在訓練前裁決意見分歧有助於防止不一致的樣本成為模型的訓練訊號。"
+      }
+    ],
+    "explanation_zh": "訓練資料的完整性不僅關乎檔案格式。對於監督式學習而言，標籤本身必須在語意上值得信賴，因此團隊應在模型訓練開始前，建立清晰的標註指引、範例以及能夠偵測不一致標註的審查流程。\n\n重疊審查與裁決（adjudication）是以額外的成本與時間換取更高的標籤品質，這對於模糊樣本、低信心標籤或具有重大業務影響的標籤尤其重要。直接用首批完成的標籤進行訓練屬於反模式，因為模型可能學到錯誤的標籤，而後續的驗證指標也難以清楚區分問題根源究竟是模型行為還是資料品質不佳。Amazon Bedrock Guardrails 雖能評估與過濾生成式 AI 的輸入與輸出（包括獨立使用 ApplyGuardrail API），但不能替代對人工監督標籤的驗證。AWS 文件在 Label verification and adjustment [https://docs.aws.amazon.com/sagemaker/latest/dg/sms-verification-data.html] 中討論了標籤驗證與調整概念，並於 Amazon Bedrock Guardrails [https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html] 與 Use the ApplyGuardrail API [https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-use-independent-api.html] 中說明了護欄機制。",
+    "ai_summary": {
+      "key_points": "本題核心考點是監督式學習的人工資料標註品質保證（data labeling integrity）。關鍵目標是在「訓練前」預防並修正人工標註不一致與錯誤標籤，這通常透過事前明確規範（指引與範例）與事中／事後多人交叉審查裁決來達成。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "事前提供附範例與邊界條件的標註指引，能統一標註員的判斷基準，從源頭大幅降低標註分歧，符合需求。"
+        },
+        {
+          "letter": "B",
+          "purpose": "直接用未驗證的標籤訓練會讓模型吸收雜訊，且驗證集本身若也有錯標，單靠驗證準確率根本無法有效定位錯誤標籤。"
+        },
+        {
+          "letter": "C",
+          "purpose": "Amazon Bedrock Guardrails 是用來過濾生成式 AI 的有害內容、PII 或敏感主題，無法驗證海事保險損害分類標籤的正確性。"
+        },
+        {
+          "letter": "D",
+          "purpose": "隨意刪除少數類別的爭議資料會惡化類別不平衡並造成模型偏誤，正確做法是透過專家裁決而非丟棄。"
+        },
+        {
+          "letter": "E",
+          "purpose": "抽樣重疊審查（計算標註員間一致性）搭配訓練前裁決（adjudication），可系統性揪出並修正錯誤或模糊標籤，符合需求。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 50,
+    "question_zh": "一家再生能源營運商的 ML 團隊正在 Amazon SageMaker Data Wrangler 中準備風力渦輪機遙測資料，以建立故障風險分類器。其中一個輸入欄位是 ISO 8601 格式的 event_time 值。歷史故障顯示出週期性的日曆與輪班相關模式，但訓練演算法預期接收數值型或類別型特徵，而非原始時間戳記字串。\n\nML 工程師應該使用哪種特徵工程（feature engineering）方法？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "從資料集中移除 event_time，並在訓練期間仰賴其餘的遙測數值。",
+        "feedback_zh": "此方法雖避免了將不受支援的原始時間戳記字串傳給演算法，卻也丟棄了關於週期性日曆或營運模式的潛在重要訊號。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "將 event_time 轉換為 Unix epoch 秒數，然後標準化（standardize）該單一數值時間戳記欄位。",
+        "feedback_zh": "此方法雖然讓時間戳記變成數值，但將時間視為單一連續遞增的值，這種表示方式可能會掩蓋輪班、星期幾或每日營運週期等重複出現的模式。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "從 event_time 衍生出小時與星期幾等日曆欄位，然後將這些欄位編碼以供訓練使用。",
+        "feedback_zh": "此方法能將原始時間戳記轉化為代表重複性營運模式的特徵，讓模型得以學習。將衍生欄位進行編碼後，這些值便適合預期數值或類別輸入的演算法使用。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "將完整的 event_time 字串雜湊（hash）至多個桶（buckets），並使用桶 ID 作為類別型特徵。",
+        "feedback_zh": "此方法雖將時間戳記字串轉成類別值，但雜湊桶無法保留有意義的日曆關聯性。對完整時間戳記進行雜湊還可能產生稀疏且任意的類別，導致泛化能力不佳。"
+      }
+    ],
+    "explanation_zh": "特徵工程是運用對資料與模型的理解來建立更具資訊量輸入特徵的過程。原始時間戳記字串本身通常不是有效的模型特徵，因為許多演算法無法直接解析日期格式，也無法從中推斷出重複發生的業務模式。\n\n將時間戳記拆解為衍生欄位（例如小時、星期幾、月份或班別）能清楚呈現隨時間重複出現的規律。具體要提取哪些欄位應配合所建模的營運行為，接著再將這些欄位編碼成訓練演算法可消費的格式。\n\n當絕對時間的推移是重要訊號時，將時間戳記轉為 epoch 秒數並標準化可能合適；但當關鍵訊號具有週期性（periodic）時，單一連續時間戳記並不能自然地表達每日或每週的循環模式。直接刪除該欄位會遺失訊號，而對完整時間戳記做雜湊則往往會模糊而非表達有用的關聯性。\n\nAmazon SageMaker Data Wrangler 可用於準備與轉換 ML 資料集，包含在訓練前建立轉換後的特徵。相關 SageMaker 文件請參閱 Prepare ML data with Amazon SageMaker Data Wrangler [https://docs.aws.amazon.com/sagemaker/latest/dg/data-wrangler.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是時間戳記（timestamp）特徵工程。關鍵情境是故障模式與「週期性日曆與輪班」高度相關，且演算法需要數值或類別輸入，因此必須將 ISO 8601 字串拆解成能反映週期性的衍生時間特徵（如小時、星期幾）並妥善編碼。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "直接刪除時間欄位雖然省事，但會徹底遺失題目明確指出的日曆與輪班故障規律。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Unix epoch 秒數適合捕捉單調遞增的長期趨勢（如設備老化），但單一連續數值難以讓模型直接學到每日輪班或每週循環模式。"
+        },
+        {
+          "letter": "C",
+          "purpose": "從時間戳記提取 hour、day of week 等週期性日曆特徵並進行編碼（如 one-hot 或週期編碼），能直接把輪班與日曆規律提供給分類器，最符合需求。"
+        },
+        {
+          "letter": "D",
+          "purpose": "Feature hashing 適用於高基數類別特徵降維，但對完整時間戳記雜湊會打亂時間順序與週期關聯，造成過擬合與泛化不良。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 51,
+    "question_zh": "一個城市規劃部門的 AI 工程團隊維護著一個 Amazon Bedrock 應用程式，該應用程式透過知識庫（knowledge base）回答分區規劃（zoning）相關問題。來源文件每晚都會更新。團隊需要一個自動化的發佈測試（release test），在發佈更新後的應用程式之前，確認更新後的文件已反映在檢索結果中，且回答品質沒有退化。\n\n團隊應該實作哪種方法？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "對常見提示詞執行 token 計數、縮短回應長度，並在估算成本降低後進行發佈。",
+        "feedback_zh": "token 計數有助於成本估算與性價比決策，但較低的 token 用量並不能證明知識庫已為最新狀態，也無法保證檢索到的脈絡與生成的答案維持準確。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "發佈新的提示詞版本、手動比較抽樣回應，並在審查人員核准措辭後進行發佈。",
+        "feedback_zh": "提示詞版本控管與人工審查有助於管理提示詞變更，但無法確保新增、修改或刪除的來源文件已被處理進檢索索引。此方法也仰賴臨時性的人工檢查，而非可重複執行的 RAG 評估資料集。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "先部署更新後的應用程式、收集使用者回饋，若分區規劃答案遭到質疑再進行復原（roll back）。",
+        "feedback_zh": "先發佈再依賴使用者投訴是回歸測試的反模式。此做法會在團隊驗證檢索與回答行為之前，就先讓使用者暴露在過時或低品質的答案中。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "確認知識庫擷取（ingestion）作業完成，然後在發佈前執行固定的檢索並生成（retrieve-and-generate）RAG 評估。",
+        "feedback_zh": "此方法能確保檢索索引與變更後的來源文件保持同步，並將擷取完成視為測試的前置條件。檢索並生成 RAG 評估則會在更新後的應用程式升級發佈前，同時檢驗檢索到的脈絡與最終回答品質。"
+      }
+    ],
+    "explanation_zh": "對於 RAG 風格的應用程式而言，測試框架必須同時驗證檢索層與生成的答案。當來源文件發生變更時，知識庫索引必須進行同步，且發佈流程應等待擷取作業（ingestion）完成後才評估結果。\n\n實務上的工作流程是先啟動擷取作業、確認該作業成功完成，然後執行一組穩定的 retrieve-and-generate RAG 評估資料集，涵蓋常見問題、邊界案例與重要業務情境。對於分區規劃助理而言，該資料集應包含答案取決於近期修訂條例的提示詞，以及仍應檢索到較舊但依然有效文件的提示詞。\n\n提示詞管理、token 計數與人工審查在各自合適的情境下都很有用，但分別對應系統的不同環節。提示詞版本管理可重用的提示詞構件，token 計數用於估算推論成本，人工審查可提供主觀判斷，但這些步驟單獨都無法確認向量索引是否為最新狀態，也無法自動化驗證生成答案是否仍符合品質門檻。\n\nAmazon Bedrock 支援用於評估模型與 RAG 應用程式行為的評估工作流程，詳見 Amazon Bedrock evaluations [https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation.html]。提示詞構件亦可透過 Amazon Bedrock Prompt management 進行版本控管與測試，詳見 Prompt management in Amazon Bedrock [https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是 RAG（Amazon Bedrock Knowledge Bases）應用程式的自動化發佈前測試（CI/CD release gate）。關鍵需求有二：確保每日更新的來源文件已同步至向量索引，以及透過自動化回歸測試驗證檢索與生成品質沒有退化。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "Token 計數用於成本估算與控制，無法驗證知識庫文件是否已更新或 RAG 回答品質是否退化。"
+        },
+        {
+          "letter": "B",
+          "purpose": "Prompt versioning 適合管理提示詞迭代，但人工抽樣既不具備自動化與可重複性，也未驗證知識庫索引同步狀態。"
+        },
+        {
+          "letter": "C",
+          "purpose": "未經測試就直接上線並靠使用者投訴才回滾，會讓終端用戶先讀到錯誤法規資訊，違反發佈前自動化驗證的需求。"
+        },
+        {
+          "letter": "D",
+          "purpose": "先確認 Knowledge Base ingestion 完成（確保索引最新），再以固定評估資料集執行端對端 retrieve-and-generate RAG 評估，能自動化把關檢索與生成品質，完全符合需求。"
+        }
+      ]
+    }
+  },
+  {
+    "id": 52,
+    "question_zh": "一家房貸服務公司的 ML 團隊正在從歷史客服電子郵件建立 JSONL 格式的 prompt-completion 記錄，以微調一個生成式 AI 模型。這些郵件在提示詞與完成內容中皆包含客戶姓名、地址與帳戶號碼。安全政策禁止敏感數值成為訓練資料集的一部分。團隊在部署後將會另行使用執行時期防護措施（runtime safeguards）。\n\nML 工程師在資料準備期間應該採用哪種方法？",
+    "options_zh": [
+      {
+        "letter": "A",
+        "text_zh": "在 Amazon S3 中使用 SSE-KMS 加密 JSONL 資料集，並直接使用原始的 prompt-completion 文字進行微調。",
+        "feedback_zh": "SSE-KMS 可保護存放在 Amazon S3 中的靜態物件，但加密並不會移除訓練作業所讀取文字中的敏感數值。若直接使用原始記錄進行微調，模型仍可能學習或重現敏感內容。"
+      },
+      {
+        "letter": "B",
+        "text_zh": "在資料整理期間移除重複與格式錯誤的 JSONL 記錄，但保留敏感數值以提升領域真實度（domain fidelity）。",
+        "feedback_zh": "移除格式錯誤或重複記錄固然是有用的訓練資料完整性步驟，但此做法會在資料集中留下政策禁止的敏感數值。提升領域真實度並不能合理化對政策要求必須匿名化或遮蔽的數值進行訓練。"
+      },
+      {
+        "letter": "C",
+        "text_zh": "對 JSONL 資料集進行前處理，以驗證記錄並在微調前將敏感數值替換為匿名化的預留位置（placeholders）。",
+        "feedback_zh": "此方法可防止模型從微調資料集中學習敏感數值。資料準備流程應包含格式驗證、prompt-completion 品質檢查，以及在訓練開始前對敏感內容進行篩檢或匿名化處理。"
+      },
+      {
+        "letter": "D",
+        "text_zh": "為已部署的應用程式設定 Bedrock Guardrails，並在微調資料集中保留原始的 prompt-completion 文字。",
+        "feedback_zh": "執行時期護欄有助於在應用程式請求與回應期間強制執行政策，但執行時期防護措施並不會清理訓練資料集，也無法防止敏感數值被納入微調記錄中。"
+      }
+    ],
+    "explanation_zh": "對於微調及其他監督式訓練工作流程而言，敏感內容應作為訓練資料完整性的一環來處理，而不僅僅視為執行時期的政策問題。良好的資料準備管線會驗證必要欄位、檢查 prompt-completion 配對是否實用且一致、移除不良記錄，並在將整理好的資料集用於訓練之前，對敏感數值進行遮罩（masking）、編修（redacting）或匿名化（anonymizing）。\n\n使用 AWS KMS 進行加密對於保護靜態資料非常重要，但加密在授權程序讀取時仍會還原原始明文。如果訓練作業讀取的記錄仍包含帳戶號碼或地址，模型就可能從這些數值中學習。Amazon Bedrock Guardrails 等執行時期控制對已部署的應用程式很有價值，但評估與執行時期防護並不能取代微調前的資料集清理。\n\n實務上可以使用前處理程式碼或託管式資料準備功能來偵測 PII，並在輸出整理後的資料集前套用遮罩或移除處理。相關 AWS 功能範例請參閱 Amazon Comprehend PII overview [https://docs.aws.amazon.com/comprehend/latest/dg/pii.html]、AWS Glue Detect PII transform [https://docs.aws.amazon.com/glue/latest/dg/detect-PII.html] 與 Amazon Bedrock Guardrails sensitive information filters [https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html]。",
+    "ai_summary": {
+      "key_points": "本題核心考點是基礎模型微調（fine-tuning）資料準備階段的 PII（個人識別資訊）去識別化與資料安全。關鍵限制是安全政策明確禁止敏感資訊進入「訓練資料集」，因此必須在訓練前透過前處理匿名化或遮蔽，而非僅依賴儲存加密或推論時期護欄。",
+      "options_purpose": [
+        {
+          "letter": "A",
+          "purpose": "S3 SSE-KMS 僅保護靜態儲存加密，訓練作業擁有讀取權限時仍會解密並讀入明文 PII，無法阻止模型記憶敏感資料。"
+        },
+        {
+          "letter": "B",
+          "purpose": "去重與格式檢查雖屬資料清理的一環，但刻意保留 PII 直接違反安全政策，存在資料外洩與合規風險。"
+        },
+        {
+          "letter": "C",
+          "purpose": "在訓練前驗證 JSONL 並以匿名化佔位符取代 PII（如透過 AWS Glue Detect PII 或 Amazon Comprehend），能徹底防止敏感資料進入模型權重，完全符合政策要求。"
+        },
+        {
+          "letter": "D",
+          "purpose": "Amazon Bedrock Guardrails 屬於推論執行時期（runtime）的輸入輸出過濾機制，無法取代訓練前的資料清理，也無法避免敏感資料被納入微調資料集。"
+        }
+      ]
+    }
+  }
+]
