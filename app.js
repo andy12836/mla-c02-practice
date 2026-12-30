@@ -1,6 +1,10 @@
 (() => {
   const STATE_KEY = "mla_c02_multi_quiz_state_v2";
   const PREFS_KEY = "mla_c02_ui_prefs_v1";
+  const GIST_CONFIG_KEY = "mla_c02_gist_config_v1";
+  const SYNC_PASSWORD = "mla-c02";
+  const GIST_FILENAME = "mla-c02-progress.json";
+  const GIST_DESCRIPTION = "AWS MLA-C02 Practice Quiz Progress Backup";
   const EXAM_DURATION_SEC = 130 * 60;
   const DEFAULT_FONT_PCT = 115;
   const MIN_FONT_PCT = 85;
@@ -235,6 +239,7 @@
 
     $("btn-submit-exam").classList.toggle("hidden", !(state.mode === "exam" && !prog.examSubmitted));
     $("btn-show-report").classList.toggle("hidden", !(state.mode === "exam" && prog.examSubmitted));
+    $("btn-range-open-sidebar").classList.toggle("hidden", state.mode !== "practice");
   }
 
   function renderStatsAndGrid() {
@@ -458,6 +463,7 @@
 
     const checkBtn = $("btn-check");
     const revealBtn = $("btn-reveal");
+    const rangeBtn = $("btn-range-open");
 
     if (state.mode === "practice") {
       if (isRevealed) {
@@ -470,9 +476,11 @@
         revealBtn.classList.remove("hidden");
       }
       checkBtn.classList.remove("hidden");
+      rangeBtn.classList.remove("hidden");
     } else {
       checkBtn.classList.add("hidden");
       revealBtn.classList.add("hidden");
+      rangeBtn.classList.add("hidden");
     }
 
     // Explanation + AI Summary Panel
@@ -637,6 +645,416 @@
     }
   }
 
+  // ---- Cross-Device Progress Sync (Password-Protected) ----
+  function loadGistConfig() {
+    try {
+      const cfg = JSON.parse(localStorage.getItem(GIST_CONFIG_KEY) || "null");
+      if (cfg && typeof cfg === "object") {
+        return { token: cfg.token || "", gistId: cfg.gistId || "" };
+      }
+    } catch (_) {}
+    return { token: "", gistId: "" };
+  }
+
+  function saveGistConfig(cfg) {
+    try {
+      localStorage.setItem(GIST_CONFIG_KEY, JSON.stringify({
+        token: (cfg.token || "").trim(),
+        gistId: (cfg.gistId || "").trim(),
+      }));
+    } catch (_) {}
+  }
+
+  function setSyncStatus(type, msg) {
+    const el = $("sync-status");
+    el.className = `sync-status ${type}`;
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function clearSyncStatus() {
+    const el = $("sync-status");
+    el.classList.add("hidden");
+    el.textContent = "";
+  }
+
+  function verifySyncPassword() {
+    const pwd = $("sync-password").value;
+    if (pwd !== SYNC_PASSWORD) {
+      setSyncStatus("error", "密碼錯誤，請先輸入正確密碼後再進行上傳或下載。");
+      $("sync-password").focus();
+      return false;
+    }
+    return true;
+  }
+
+  function countTotalAnswered(progressByExam) {
+    if (!progressByExam || typeof progressByExam !== "object") return 0;
+    let total = 0;
+    Object.values(progressByExam).forEach((prog) => {
+      if (prog && prog.answers && typeof prog.answers === "object") {
+        Object.values(prog.answers).forEach((ans) => {
+          if (Array.isArray(ans) && ans.length > 0) total++;
+        });
+      }
+    });
+    return total;
+  }
+
+  function buildExportPayload() {
+    return {
+      version: 2,
+      app: "mla-c02-practice",
+      exportedAt: new Date().toISOString(),
+      state,
+      prefs,
+    };
+  }
+
+  function applyImportedPayload(payload) {
+    if (!payload || typeof payload !== "object") {
+      throw new Error("無效的進度資料格式。");
+    }
+    const incomingState = payload.state && typeof payload.state === "object" ? payload.state : payload;
+    if (!incomingState.progressByExam || typeof incomingState.progressByExam !== "object") {
+      throw new Error("檔案中找不到作答進度資料 (progressByExam)。");
+    }
+
+    stopTimer();
+    if (incomingState.activeExamId && exams.some((e) => e.id === incomingState.activeExamId)) {
+      state.activeExamId = incomingState.activeExamId;
+    }
+    if (incomingState.mode === "practice" || incomingState.mode === "exam") {
+      state.mode = incomingState.mode;
+    }
+    if (incomingState.filters && typeof incomingState.filters === "object") {
+      state.filters = {
+        domain: incomingState.filters.domain || "all",
+        status: incomingState.filters.status || "all",
+        search: incomingState.filters.search || "",
+      };
+    }
+    state.progressByExam = incomingState.progressByExam;
+
+    if (payload.prefs && typeof payload.prefs === "object") {
+      if (payload.prefs.theme === "dark" || payload.prefs.theme === "light") prefs.theme = payload.prefs.theme;
+      if (typeof payload.prefs.fontPct === "number") {
+        prefs.fontPct = Math.min(MAX_FONT_PCT, Math.max(MIN_FONT_PCT, payload.prefs.fontPct));
+      }
+      if (["both", "en", "zh"].includes(payload.prefs.lang)) prefs.lang = payload.prefs.lang;
+    }
+
+    applyPrefs();
+    saveState();
+    $("domain-filter").value = state.filters.domain;
+    $("status-filter").value = state.filters.status;
+    $("search-input").value = state.filters.search;
+    const prog = getProgress();
+    if (state.mode === "exam" && !prog.examSubmitted && !prog.timerPaused) startTimer();
+    renderAll();
+  }
+
+  function openSyncModal() {
+    const cfg = loadGistConfig();
+    $("sync-password").value = "";
+    $("gist-token").value = cfg.token;
+    $("gist-id").value = cfg.gistId;
+    clearSyncStatus();
+    $("sync-modal").classList.remove("hidden");
+    setTimeout(() => $("sync-password").focus(), 30);
+  }
+
+  function closeSyncModal() {
+    $("sync-modal").classList.add("hidden");
+    $("sync-password").value = "";
+  }
+
+  function exportProgressToFile() {
+    if (!verifySyncPassword()) return;
+    const payload = buildExportPayload();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+    const filename = `mla-c02-progress-${stamp}.json`;
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+
+    const total = countTotalAnswered(state.progressByExam);
+    setSyncStatus("success", `✅ 已下載進度檔 ${filename}（共 ${total} 題已作答紀錄）。`);
+  }
+
+  async function importProgressFromFile(file) {
+    if (!file) return;
+    if (!verifySyncPassword()) return;
+    try {
+      const text = await file.text();
+      const payload = JSON.parse(text);
+      const incomingState = payload.state || payload;
+      const total = countTotalAnswered(incomingState.progressByExam);
+      const exportedAt = payload.exportedAt ? new Date(payload.exportedAt).toLocaleString() : "未知時間";
+      if (!confirm(`確定要匯入此進度檔並覆蓋本機紀錄嗎？\n匯出時間：${exportedAt}\n包含已作答題數：${total} 題`)) {
+        return;
+      }
+      applyImportedPayload(payload);
+      setSyncStatus("success", `✅ 已成功匯入進度檔（共 ${total} 題已作答紀錄）。`);
+    } catch (err) {
+      setSyncStatus("error", `匯入失敗：${err.message || "檔案格式不正確"}`);
+    }
+  }
+
+  async function findExistingGistId(token) {
+    const res = await fetch("https://api.github.com/gists?per_page=50", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+      },
+    });
+    if (!res.ok) {
+      throw new Error(`GitHub API 錯誤 (${res.status})，請確認 Token 是否有效且具備 gist 權限。`);
+    }
+    const list = await res.json();
+    const match = list.find((g) => g.files && g.files[GIST_FILENAME]);
+    return match ? match.id : "";
+  }
+
+  async function uploadToGist() {
+    if (!verifySyncPassword()) return;
+    const token = $("gist-token").value.trim();
+    let gistId = $("gist-id").value.trim();
+    if (!token) {
+      setSyncStatus("error", "請先輸入具備 gist 權限的 GitHub Personal Access Token。");
+      $("gist-token").focus();
+      return;
+    }
+    saveGistConfig({ token, gistId });
+    setSyncStatus("info", "⏳ 正在上傳進度至 GitHub Gist...");
+
+    try {
+      if (!gistId) {
+        gistId = await findExistingGistId(token);
+      }
+      const content = JSON.stringify(buildExportPayload(), null, 2);
+      const endpoint = gistId
+        ? `https://api.github.com/gists/${encodeURIComponent(gistId)}`
+        : "https://api.github.com/gists";
+      const method = gistId ? "PATCH" : "POST";
+      const body = gistId
+        ? { description: GIST_DESCRIPTION, files: { [GIST_FILENAME]: { content } } }
+        : { description: GIST_DESCRIPTION, public: false, files: { [GIST_FILENAME]: { content } } };
+
+      const res = await fetch(endpoint, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        throw new Error(`上傳失敗 (HTTP ${res.status})，請確認 Token 與 Gist ID 是否正確。`);
+      }
+      const data = await res.json();
+      $("gist-id").value = data.id;
+      saveGistConfig({ token, gistId: data.id });
+      const total = countTotalAnswered(state.progressByExam);
+      setSyncStatus("success", `✅ 已上傳至私人 Gist（ID: ${data.id}，共 ${total} 題已作答紀錄，${new Date().toLocaleTimeString()}）。`);
+    } catch (err) {
+      setSyncStatus("error", err.message || "上傳至雲端失敗。");
+    }
+  }
+
+  async function downloadFromGist() {
+    if (!verifySyncPassword()) return;
+    const token = $("gist-token").value.trim();
+    let gistId = $("gist-id").value.trim();
+    if (!token) {
+      setSyncStatus("error", "請先輸入具備 gist 權限的 GitHub Personal Access Token。");
+      $("gist-token").focus();
+      return;
+    }
+    saveGistConfig({ token, gistId });
+    setSyncStatus("info", "⏳ 正在從 GitHub Gist 下載進度...");
+
+    try {
+      if (!gistId) {
+        gistId = await findExistingGistId(token);
+        if (!gistId) {
+          throw new Error(`找不到包含 ${GIST_FILENAME} 的 Gist，請確認 Gist ID 或先從另一台裝置上傳。`);
+        }
+      }
+      const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json",
+        },
+      });
+      if (!res.ok) {
+        throw new Error(`下載失敗 (HTTP ${res.status})，請確認 Token 與 Gist ID 是否正確。`);
+      }
+      const data = await res.json();
+      const fileObj = data.files && data.files[GIST_FILENAME];
+      if (!fileObj || !fileObj.content) {
+        throw new Error(`該 Gist 中找不到 ${GIST_FILENAME}。`);
+      }
+      const payload = JSON.parse(fileObj.content);
+      const incomingState = payload.state || payload;
+      const total = countTotalAnswered(incomingState.progressByExam);
+      const exportedAt = payload.exportedAt ? new Date(payload.exportedAt).toLocaleString() : "未知時間";
+
+      if (!confirm(`確定要套用雲端進度並覆蓋本機紀錄嗎？\n雲端更新時間：${exportedAt}\n包含已作答題數：${total} 題`)) {
+        clearSyncStatus();
+        return;
+      }
+
+      $("gist-id").value = data.id;
+      saveGistConfig({ token, gistId: data.id });
+      applyImportedPayload(payload);
+      setSyncStatus("success", `✅ 已從雲端下載並還原進度（共 ${total} 題已作答紀錄）。`);
+    } catch (err) {
+      setSyncStatus("error", err.message || "從雲端下載失敗。");
+    }
+  }
+
+  // ---- Batch Submit Range ----
+  let lastRangeWrongIds = [];
+
+  function parseRangeBounds() {
+    const exam = getExam();
+    const maxQ = exam.questions.length;
+    const start = parseInt($("range-start").value, 10);
+    const end = parseInt($("range-end").value, 10);
+    if (Number.isNaN(start) || Number.isNaN(end) || start < 1 || end > maxQ || start > end) {
+      return { valid: false, maxQ, start, end };
+    }
+    return { valid: true, maxQ, start, end };
+  }
+
+  function updateRangePreview() {
+    const exam = getExam();
+    const prog = getProgress();
+    const bounds = parseRangeBounds();
+    const previewEl = $("range-preview");
+
+    if (!bounds.valid) {
+      previewEl.textContent = `請輸入有效的題號範圍（1 ～ ${bounds.maxQ}，且起始題號不可大於結束題號）。`;
+      $("btn-range-submit").disabled = true;
+      return;
+    }
+
+    $("btn-range-submit").disabled = false;
+    const inRange = exam.questions.filter((q) => q.id >= bounds.start && q.id <= bounds.end);
+    let answered = 0;
+    let uncheckedAnswered = 0;
+    let alreadyChecked = 0;
+    inRange.forEach((q) => {
+      const hasAns = (prog.answers[q.id] || []).length > 0;
+      const isChk = !!prog.checked[q.id];
+      if (hasAns) answered++;
+      if (isChk) alreadyChecked++;
+      if (hasAns && !isChk) uncheckedAnswered++;
+    });
+    const unanswered = inRange.length - answered;
+
+    previewEl.textContent = `範圍 Q${bounds.start}～Q${bounds.end}（共 ${inRange.length} 題）：已作答 ${answered} 題（待提交 ${uncheckedAnswered} 題）、已檢查 ${alreadyChecked} 題、未作答 ${unanswered} 題。`;
+  }
+
+  function openRangeModal() {
+    const exam = getExam();
+    const prog = getProgress();
+    const maxQ = exam.questions.length;
+
+    $("range-exam-label").textContent = `目前試卷：${exam.title}（共 ${maxQ} 題）`;
+    $("range-start").max = maxQ;
+    $("range-end").max = maxQ;
+
+    // Smart default: pre-fill range of answered-but-unchecked questions if any exist
+    const pendingIds = exam.questions
+      .filter((q) => (prog.answers[q.id] || []).length > 0 && !prog.checked[q.id])
+      .map((q) => q.id);
+
+    if (pendingIds.length > 0) {
+      $("range-start").value = Math.min(...pendingIds);
+      $("range-end").value = Math.max(...pendingIds);
+    } else {
+      const start = prog.currentId || 1;
+      $("range-start").value = start;
+      $("range-end").value = Math.min(start + 9, maxQ);
+    }
+
+    $("range-include-unanswered").checked = false;
+    $("range-result").classList.add("hidden");
+    $("btn-range-review-wrong").classList.add("hidden");
+    lastRangeWrongIds = [];
+    updateRangePreview();
+    $("range-modal").classList.remove("hidden");
+    $("sidebar").classList.remove("open");
+  }
+
+  function closeRangeModal() {
+    $("range-modal").classList.add("hidden");
+  }
+
+  function submitRange() {
+    const exam = getExam();
+    const prog = getProgress();
+    const bounds = parseRangeBounds();
+    if (!bounds.valid) return;
+
+    const includeUnanswered = $("range-include-unanswered").checked;
+    const inRange = exam.questions.filter((q) => q.id >= bounds.start && q.id <= bounds.end);
+    const targets = inRange.filter((q) => includeUnanswered || (prog.answers[q.id] || []).length > 0);
+
+    const resEl = $("range-result");
+    if (targets.length === 0) {
+      resEl.textContent = "此範圍內沒有已作答的題目可提交。若想連同未作答題目一起顯示解答，請勾選上方選項。";
+      resEl.classList.remove("hidden");
+      $("btn-range-review-wrong").classList.add("hidden");
+      return;
+    }
+
+    let correctCount = 0;
+    let wrongCount = 0;
+    let unansweredCount = 0;
+    lastRangeWrongIds = [];
+
+    targets.forEach((q) => {
+      prog.checked[q.id] = true;
+      const sel = prog.answers[q.id] || [];
+      if (sel.length === 0) {
+        unansweredCount++;
+      } else if (isCorrectAnswer(q, sel)) {
+        correctCount++;
+      } else {
+        wrongCount++;
+        lastRangeWrongIds.push(q.id);
+      }
+    });
+
+    saveState();
+    renderAll();
+    updateRangePreview();
+
+    const gradedCount = correctCount + wrongCount;
+    const pct = gradedCount > 0 ? Math.round((correctCount / gradedCount) * 100) : 0;
+    resEl.innerHTML =
+      `已提交 <strong>Q${bounds.start}～Q${bounds.end}</strong> 共 <strong>${targets.length}</strong> 題：` +
+      `答對 <strong>${correctCount}</strong> 題、答錯 <strong>${wrongCount}</strong> 題` +
+      (unansweredCount > 0 ? `、未作答（僅顯示解答）${unansweredCount} 題` : "") +
+      (gradedCount > 0 ? `（已作答正確率：<strong>${pct}%</strong>）` : "") +
+      "。";
+    resEl.classList.remove("hidden");
+    $("btn-range-review-wrong").classList.toggle("hidden", lastRangeWrongIds.length === 0);
+  }
+
   function initEvents() {
     $("btn-sidebar-toggle").addEventListener("click", () => {
       $("sidebar").classList.toggle("open");
@@ -788,9 +1206,67 @@
       renderAll();
     });
 
+    // Sync modal events
+    $("btn-sync-open").addEventListener("click", openSyncModal);
+    $("btn-sync-close").addEventListener("click", closeSyncModal);
+    $("sync-modal").addEventListener("click", (e) => {
+      if (e.target === $("sync-modal")) closeSyncModal();
+    });
+    $("btn-export-json").addEventListener("click", exportProgressToFile);
+    $("btn-import-json").addEventListener("click", () => {
+      if (!verifySyncPassword()) return;
+      $("import-file-input").value = "";
+      $("import-file-input").click();
+    });
+    $("import-file-input").addEventListener("change", (e) => {
+      importProgressFromFile(e.target.files[0]);
+    });
+    $("btn-gist-save").addEventListener("click", () => {
+      saveGistConfig({
+        token: $("gist-token").value,
+        gistId: $("gist-id").value,
+      });
+      setSyncStatus("success", "💾 已儲存 GitHub Gist 設定於本機瀏覽器。");
+    });
+    $("btn-gist-upload").addEventListener("click", uploadToGist);
+    $("btn-gist-download").addEventListener("click", downloadFromGist);
+
+    // Range submit modal events
+    $("btn-range-open").addEventListener("click", openRangeModal);
+    $("btn-range-open-sidebar").addEventListener("click", openRangeModal);
+    $("btn-range-close").addEventListener("click", closeRangeModal);
+    $("btn-range-cancel").addEventListener("click", closeRangeModal);
+    $("range-modal").addEventListener("click", (e) => {
+      if (e.target === $("range-modal")) closeRangeModal();
+    });
+    $("range-start").addEventListener("input", updateRangePreview);
+    $("range-end").addEventListener("input", updateRangePreview);
+    $("btn-range-submit").addEventListener("click", submitRange);
+    $("btn-range-review-wrong").addEventListener("click", () => {
+      if (lastRangeWrongIds.length === 0) return;
+      const prog = getProgress();
+      prog.showReport = false;
+      state.filters.domain = "all";
+      state.filters.status = "wrong";
+      state.filters.search = "";
+      $("domain-filter").value = "all";
+      $("status-filter").value = "wrong";
+      $("search-input").value = "";
+      prog.currentId = lastRangeWrongIds[0];
+      saveState();
+      closeRangeModal();
+      renderAll();
+    });
+
     // Keyboard shortcuts
     document.addEventListener("keydown", (e) => {
-      if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+      if (e.key === "Escape") {
+        if (!$("sync-modal").classList.contains("hidden")) closeSyncModal();
+        if (!$("range-modal").classList.contains("hidden")) closeRangeModal();
+        return;
+      }
+      if (!$("sync-modal").classList.contains("hidden") || !$("range-modal").classList.contains("hidden")) return;
+      if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
       const prog = getProgress();
       if (e.key === "ArrowLeft") navigate(-1);
       else if (e.key === "ArrowRight") navigate(1);
