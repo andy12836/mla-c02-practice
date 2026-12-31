@@ -1,9 +1,9 @@
 {
   "version": 2,
   "app": "mla-c02-practice",
-  "exportedAt": "2026-12-31T03:45:00.000Z",
+  "exportedAt": "2026-12-31T06:39:06.836Z",
   "state": {
-    "activeExamId": "exam0",
+    "activeExamId": "exam1",
     "mode": "practice",
     "filters": {
       "domain": "all",
@@ -12,40 +12,166 @@
     },
     "progressByExam": {
       "exam0": {
-        "currentId": 1,
+        "currentId": 22,
         "answers": {},
-        "checked": {},
-        "flagged": {},
+        "checked": {
+          "22": true,
+          "39": true
+        },
+        "flagged": {
+          "39": true
+        },
         "examSubmitted": false,
         "timerSec": 7800,
         "timerPaused": true,
         "showReport": false
       },
       "exam1": {
-        "currentId": 1,
-        "answers": {},
-        "checked": {},
-        "flagged": {},
-        "examSubmitted": false,
-        "timerSec": 7800,
-        "timerPaused": true,
-        "showReport": false
-      },
-      "exam2": {
-        "currentId": 1,
-        "answers": {},
-        "checked": {},
-        "flagged": {},
-        "examSubmitted": false,
-        "timerSec": 7800,
-        "timerPaused": true,
-        "showReport": false
-      },
-      "exam3": {
-        "currentId": 1,
-        "answers": {},
-        "checked": {},
-        "flagged": {},
+        "currentId": 31,
+        "answers": {
+          "1": [
+            "C"
+          ],
+          "2": [
+            "B"
+          ],
+          "3": [
+            "D"
+          ],
+          "4": [
+            "A"
+          ],
+          "5": [
+            "D"
+          ],
+          "6": [
+            "A"
+          ],
+          "7": [
+            "A"
+          ],
+          "8": [
+            "B"
+          ],
+          "9": [
+            "D"
+          ],
+          "10": [
+            "A"
+          ],
+          "11": [
+            "B"
+          ],
+          "12": [
+            "D"
+          ],
+          "13": [
+            "B"
+          ],
+          "14": [
+            "B"
+          ],
+          "15": [
+            "B"
+          ],
+          "16": [
+            "D"
+          ],
+          "17": [
+            "C"
+          ],
+          "18": [
+            "C"
+          ],
+          "19": [
+            "D"
+          ],
+          "20": [
+            "D"
+          ],
+          "21": [
+            "A"
+          ],
+          "22": [
+            "B"
+          ],
+          "23": [
+            "A"
+          ],
+          "24": [
+            "A",
+            "C"
+          ],
+          "25": [
+            "D"
+          ],
+          "26": [
+            "B"
+          ],
+          "27": [
+            "B"
+          ],
+          "28": [
+            "A"
+          ],
+          "29": [
+            "D",
+            "E"
+          ],
+          "30": [
+            "E",
+            "B"
+          ],
+          "31": [
+            "A"
+          ]
+        },
+        "checked": {
+          "1": true,
+          "2": true,
+          "3": true,
+          "4": true,
+          "5": true,
+          "6": true,
+          "7": true,
+          "8": true,
+          "9": true,
+          "10": true,
+          "11": true,
+          "12": true,
+          "13": true,
+          "14": true,
+          "15": true,
+          "16": true,
+          "17": true,
+          "18": true,
+          "19": true,
+          "20": true,
+          "21": true,
+          "22": true,
+          "23": true,
+          "24": true,
+          "25": true,
+          "26": true,
+          "27": true,
+          "28": true,
+          "29": true,
+          "30": true
+        },
+        "flagged": {
+          "5": true,
+          "7": true,
+          "9": true,
+          "10": true,
+          "13": true,
+          "14": true,
+          "23": true,
+          "24": true,
+          "25": true,
+          "26": true,
+          "27": true,
+          "30": true
+        },
         "examSubmitted": false,
         "timerSec": 7800,
         "timerPaused": true,
@@ -54,8 +180,8 @@
     }
   },
   "prefs": {
-    "theme": "light",
-    "fontPct": 115,
-    "lang": "both"
+    "theme": "dark",
+    "fontPct": 125,
+    "lang": "en"
   }
 }
