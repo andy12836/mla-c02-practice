@@ -1,0 +1,61 @@
+{
+  "version": 2,
+  "app": "mla-c02-practice",
+  "exportedAt": "2026-12-31T03:45:00.000Z",
+  "state": {
+    "activeExamId": "exam0",
+    "mode": "practice",
+    "filters": {
+      "domain": "all",
+      "status": "all",
+      "search": ""
+    },
+    "progressByExam": {
+      "exam0": {
+        "currentId": 1,
+        "answers": {},
+        "checked": {},
+        "flagged": {},
+        "examSubmitted": false,
+        "timerSec": 7800,
+        "timerPaused": true,
+        "showReport": false
+      },
+      "exam1": {
+        "currentId": 1,
+        "answers": {},
+        "checked": {},
+        "flagged": {},
+        "examSubmitted": false,
+        "timerSec": 7800,
+        "timerPaused": true,
+        "showReport": false
+      },
+      "exam2": {
+        "currentId": 1,
+        "answers": {},
+        "checked": {},
+        "flagged": {},
+        "examSubmitted": false,
+        "timerSec": 7800,
+        "timerPaused": true,
+        "showReport": false
+      },
+      "exam3": {
+        "currentId": 1,
+        "answers": {},
+        "checked": {},
+        "flagged": {},
+        "examSubmitted": false,
+        "timerSec": 7800,
+        "timerPaused": true,
+        "showReport": false
+      }
+    }
+  },
+  "prefs": {
+    "theme": "light",
+    "fontPct": 115,
+    "lang": "both"
+  }
+}

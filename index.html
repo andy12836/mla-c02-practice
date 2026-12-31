@@ -201,30 +201,30 @@
         <div id="sync-status" class="sync-status hidden"></div>
 
         <div class="modal-section">
-          <h3 class="modal-subtitle">📁 方式一：JSON 備份檔（免設定，立即可用）</h3>
-          <p class="modal-hint">將全部 4 回試卷的作答紀錄與介面設定匯出為檔案，於其他裝置匯入還原。</p>
+          <h3 class="modal-subtitle">☁️ 方式一：GitHub Repo 答題表（跨裝置自動同步）</h3>
+          <p class="modal-hint">直接將答題進度存於本 Repo 的 <code>progress.json</code>。其他裝置開啟網頁時會<strong>自動載入</strong>最新進度（公開 Repo 免 Token 即可讀取）；上傳時需貼上具備 <code>Contents (Read &amp; Write)</code> 或 <code>repo</code> 權限的 GitHub Token（僅存於本機瀏覽器，不會匯出）。</p>
+          <div class="field-group">
+            <label for="repo-slug" class="field-label">GitHub Repository（預設本專案）</label>
+            <input type="text" id="repo-slug" class="input" placeholder="andy12836/mla-c02-practice" autocomplete="off" />
+          </div>
+          <div class="field-group">
+            <label for="repo-token" class="field-label">GitHub Personal Access Token（上傳必填；讀取公開 Repo 可留空）</label>
+            <input type="password" id="repo-token" class="input" placeholder="github_pat_... 或 ghp_..." autocomplete="off" />
+          </div>
           <div class="modal-btn-row">
-            <button id="btn-export-json" class="btn btn-primary">⬇️ 下載進度檔 (.json)</button>
-            <button id="btn-import-json" class="btn btn-outline">⬆️ 上傳進度檔 (.json)</button>
-            <input type="file" id="import-file-input" accept=".json,application/json" class="hidden" />
+            <button id="btn-repo-upload" class="btn btn-primary">⬆️ 上傳至 GitHub Repo</button>
+            <button id="btn-repo-download" class="btn btn-outline">⬇️ 從 Repo 讀取最新進度</button>
+            <button id="btn-repo-save" class="btn btn-outline btn-sm">💾 儲存設定</button>
           </div>
         </div>
 
         <div class="modal-section">
-          <h3 class="modal-subtitle">☁️ 方式二：GitHub Gist 雲端同步（選用）</h3>
-          <p class="modal-hint">每台裝置貼上一次具備 <code>gist</code> 權限的 GitHub Token，即可一鍵上傳與下載私人 Gist（Token 僅儲存在本機瀏覽器，不會匯出）。</p>
-          <div class="field-group">
-            <label for="gist-token" class="field-label">GitHub Personal Access Token (gist 權限)</label>
-            <input type="password" id="gist-token" class="input" placeholder="ghp_... 或 github_pat_..." autocomplete="off" />
-          </div>
-          <div class="field-group">
-            <label for="gist-id" class="field-label">Gist ID（初次上傳可留空，系統將自動建立私人 Gist）</label>
-            <input type="text" id="gist-id" class="input" placeholder="留空將自動建立或搜尋 mla-c02-progress.json" autocomplete="off" />
-          </div>
+          <h3 class="modal-subtitle">📁 方式二：JSON 備份檔（離線手動匯出／匯入）</h3>
+          <p class="modal-hint">將全部 4 回試卷的作答紀錄與介面設定匯出為檔案，於其他裝置匯入還原。</p>
           <div class="modal-btn-row">
-            <button id="btn-gist-upload" class="btn btn-primary">⬆️ 上傳至雲端</button>
-            <button id="btn-gist-download" class="btn btn-outline">⬇️ 從雲端下載</button>
-            <button id="btn-gist-save" class="btn btn-outline btn-sm">💾 儲存設定</button>
+            <button id="btn-export-json" class="btn btn-outline">⬇️ 下載進度檔 (.json)</button>
+            <button id="btn-import-json" class="btn btn-outline">⬆️ 上傳進度檔 (.json)</button>
+            <input type="file" id="import-file-input" accept=".json,application/json" class="hidden" />
           </div>
         </div>
       </div>

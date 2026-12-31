@@ -1,10 +1,12 @@
 (() => {
   const STATE_KEY = "mla_c02_multi_quiz_state_v2";
   const PREFS_KEY = "mla_c02_ui_prefs_v1";
-  const GIST_CONFIG_KEY = "mla_c02_gist_config_v1";
+  const REPO_CONFIG_KEY = "mla_c02_repo_config_v1";
+  const LOCAL_UPDATED_AT_KEY = "mla_c02_local_updated_at_v1";
   const SYNC_PASSWORD = "mla-c02";
-  const GIST_FILENAME = "mla-c02-progress.json";
-  const GIST_DESCRIPTION = "AWS MLA-C02 Practice Quiz Progress Backup";
+  const DEFAULT_REPO_SLUG = "andy12836/mla-c02-practice";
+  const DEFAULT_REPO_BRANCH = "main";
+  const DEFAULT_REPO_PATH = "progress.json";
   const EXAM_DURATION_SEC = 130 * 60;
   const DEFAULT_FONT_PCT = 115;
   const MIN_FONT_PCT = 85;
@@ -116,10 +118,11 @@
     applyPrefs();
   }
 
-  function saveState() {
+  function saveState(updatedAtOverride = null) {
     try {
       localStorage.setItem(STATE_KEY, JSON.stringify(state));
       localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      localStorage.setItem(LOCAL_UPDATED_AT_KEY, updatedAtOverride || new Date().toISOString());
     } catch (_) {}
   }
 
@@ -645,24 +648,51 @@
     }
   }
 
-  // ---- Cross-Device Progress Sync (Password-Protected) ----
-  function loadGistConfig() {
+  // ---- Cross-Device Progress Sync (GitHub Repo progress.json + JSON Backup) ----
+  function loadRepoConfig() {
     try {
-      const cfg = JSON.parse(localStorage.getItem(GIST_CONFIG_KEY) || "null");
+      const cfg = JSON.parse(localStorage.getItem(REPO_CONFIG_KEY) || "null");
       if (cfg && typeof cfg === "object") {
-        return { token: cfg.token || "", gistId: cfg.gistId || "" };
+        return {
+          repoSlug: (cfg.repoSlug || DEFAULT_REPO_SLUG).trim() || DEFAULT_REPO_SLUG,
+          token: (cfg.token || "").trim(),
+        };
       }
     } catch (_) {}
-    return { token: "", gistId: "" };
+    return { repoSlug: DEFAULT_REPO_SLUG, token: "" };
   }
 
-  function saveGistConfig(cfg) {
+  function saveRepoConfig(cfg) {
     try {
-      localStorage.setItem(GIST_CONFIG_KEY, JSON.stringify({
+      localStorage.setItem(REPO_CONFIG_KEY, JSON.stringify({
+        repoSlug: (cfg.repoSlug || DEFAULT_REPO_SLUG).trim() || DEFAULT_REPO_SLUG,
         token: (cfg.token || "").trim(),
-        gistId: (cfg.gistId || "").trim(),
       }));
     } catch (_) {}
+  }
+
+  function parseRepoSlug(slug) {
+    const clean = (slug || DEFAULT_REPO_SLUG).trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/^\/+|\/+$/g, "");
+    const parts = clean.split("/");
+    if (parts.length !== 2 || !parts[0] || !parts[1]) {
+      throw new Error("Repository 格式不正確，請使用 owner/repo（例如 andy12836/mla-c02-practice）。");
+    }
+    return { owner: parts[0], repo: parts[1], slug: `${parts[0]}/${parts[1]}` };
+  }
+
+  function encodeBase64Utf8(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = "";
+    bytes.forEach((b) => {
+      binary += String.fromCharCode(b);
+    });
+    return btoa(binary);
+  }
+
+  function decodeBase64Utf8(b64) {
+    const binary = atob((b64 || "").replace(/\s+/g, ""));
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
   }
 
   function setSyncStatus(type, msg) {
@@ -745,7 +775,7 @@
     }
 
     applyPrefs();
-    saveState();
+    saveState(payload.exportedAt || new Date().toISOString());
     $("domain-filter").value = state.filters.domain;
     $("status-filter").value = state.filters.status;
     $("search-input").value = state.filters.search;
@@ -755,10 +785,10 @@
   }
 
   function openSyncModal() {
-    const cfg = loadGistConfig();
+    const cfg = loadRepoConfig();
     $("sync-password").value = "";
-    $("gist-token").value = cfg.token;
-    $("gist-id").value = cfg.gistId;
+    $("repo-slug").value = cfg.repoSlug;
+    $("repo-token").value = cfg.token;
     clearSyncStatus();
     $("sync-modal").classList.remove("hidden");
     setTimeout(() => $("sync-password").focus(), 30);
@@ -810,117 +840,174 @@
     }
   }
 
-  async function findExistingGistId(token) {
-    const res = await fetch("https://api.github.com/gists?per_page=50", {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/vnd.github+json",
-      },
-    });
-    if (!res.ok) {
-      throw new Error(`GitHub API 錯誤 (${res.status})，請確認 Token 是否有效且具備 gist 權限。`);
-    }
-    const list = await res.json();
-    const match = list.find((g) => g.files && g.files[GIST_FILENAME]);
-    return match ? match.id : "";
-  }
-
-  async function uploadToGist() {
-    if (!verifySyncPassword()) return;
-    const token = $("gist-token").value.trim();
-    let gistId = $("gist-id").value.trim();
-    if (!token) {
-      setSyncStatus("error", "請先輸入具備 gist 權限的 GitHub Personal Access Token。");
-      $("gist-token").focus();
-      return;
-    }
-    saveGistConfig({ token, gistId });
-    setSyncStatus("info", "⏳ 正在上傳進度至 GitHub Gist...");
+  async function fetchRepoProgress(cfg) {
+    const { owner, repo } = parseRepoSlug(cfg.repoSlug);
+    const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${DEFAULT_REPO_PATH}?ref=${encodeURIComponent(DEFAULT_REPO_BRANCH)}`;
+    const headers = { Accept: "application/vnd.github+json" };
+    if (cfg.token) headers.Authorization = `Bearer ${cfg.token}`;
 
     try {
-      if (!gistId) {
-        gistId = await findExistingGistId(token);
+      const res = await fetch(apiUrl, { headers, cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.content) {
+          const payload = JSON.parse(decodeBase64Utf8(data.content));
+          return { payload, sha: data.sha || "", source: "github-api" };
+        }
       }
-      const content = JSON.stringify(buildExportPayload(), null, 2);
-      const endpoint = gistId
-        ? `https://api.github.com/gists/${encodeURIComponent(gistId)}`
-        : "https://api.github.com/gists";
-      const method = gistId ? "PATCH" : "POST";
-      const body = gistId
-        ? { description: GIST_DESCRIPTION, files: { [GIST_FILENAME]: { content } } }
-        : { description: GIST_DESCRIPTION, public: false, files: { [GIST_FILENAME]: { content } } };
+      if (res.status === 404) {
+        return { payload: null, sha: "", source: "github-api" };
+      }
+    } catch (_) {
+      // Fallback to same-origin progress.json below
+    }
 
-      const res = await fetch(endpoint, {
-        method,
+    const localRes = await fetch(`./${DEFAULT_REPO_PATH}?t=${Date.now()}`, { cache: "no-store" });
+    if (!localRes.ok) {
+      throw new Error(`無法讀取 Repo 內的 ${DEFAULT_REPO_PATH}（HTTP ${localRes.status}）。`);
+    }
+    const payload = await localRes.json();
+    return { payload, sha: "", source: "pages" };
+  }
+
+  async function uploadToRepo() {
+    if (!verifySyncPassword()) return;
+    const repoSlug = $("repo-slug").value.trim() || DEFAULT_REPO_SLUG;
+    const token = $("repo-token").value.trim();
+    if (!token) {
+      setSyncStatus("error", "請先輸入具備 Contents (Read & Write) 或 repo 權限的 GitHub Personal Access Token。");
+      $("repo-token").focus();
+      return;
+    }
+
+    let parsed;
+    try {
+      parsed = parseRepoSlug(repoSlug);
+    } catch (err) {
+      setSyncStatus("error", err.message);
+      $("repo-slug").focus();
+      return;
+    }
+
+    saveRepoConfig({ repoSlug: parsed.slug, token });
+    setSyncStatus("info", `⏳ 正在上傳進度至 ${parsed.slug} (${DEFAULT_REPO_PATH})...`);
+
+    try {
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(parsed.owner)}/${encodeURIComponent(parsed.repo)}/contents/${DEFAULT_REPO_PATH}`;
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+      };
+
+      // Fetch current file SHA if it exists
+      let sha = "";
+      const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(DEFAULT_REPO_BRANCH)}`, {
+        headers,
+        cache: "no-store",
+      });
+      if (getRes.ok) {
+        const existing = await getRes.json();
+        sha = existing.sha || "";
+      } else if (getRes.status !== 404) {
+        throw new Error(`讀取 Repo 檔案失敗 (HTTP ${getRes.status})，請確認 Token 權限與 Repo 名稱是否正確。`);
+      }
+
+      const payload = buildExportPayload();
+      const total = countTotalAnswered(state.progressByExam);
+      const body = {
+        message: `Update MLA-C02 progress (${total} answered)`,
+        content: encodeBase64Utf8(`${JSON.stringify(payload, null, 2)}\n`),
+        branch: DEFAULT_REPO_BRANCH,
+      };
+      if (sha) body.sha = sha;
+
+      const putRes = await fetch(apiUrl, {
+        method: "PUT",
         headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "application/vnd.github+json",
+          ...headers,
           "Content-Type": "application/json",
         },
         body: JSON.stringify(body),
       });
-      if (!res.ok) {
-        throw new Error(`上傳失敗 (HTTP ${res.status})，請確認 Token 與 Gist ID 是否正確。`);
+
+      if (!putRes.ok) {
+        const errData = await putRes.json().catch(() => ({}));
+        const detail = errData.message ? `：${errData.message}` : "";
+        throw new Error(`上傳失敗 (HTTP ${putRes.status})${detail}`);
       }
-      const data = await res.json();
-      $("gist-id").value = data.id;
-      saveGistConfig({ token, gistId: data.id });
-      const total = countTotalAnswered(state.progressByExam);
-      setSyncStatus("success", `✅ 已上傳至私人 Gist（ID: ${data.id}，共 ${total} 題已作答紀錄，${new Date().toLocaleTimeString()}）。`);
+
+      localStorage.setItem(LOCAL_UPDATED_AT_KEY, payload.exportedAt);
+      setSyncStatus("success", `✅ 已直接更新 ${parsed.slug}/${DEFAULT_REPO_PATH}（共 ${total} 題已作答紀錄，${new Date().toLocaleTimeString()}）。其他裝置開啟網頁將自動載入此進度！`);
     } catch (err) {
-      setSyncStatus("error", err.message || "上傳至雲端失敗。");
+      setSyncStatus("error", err.message || "上傳至 GitHub Repo 失敗。");
     }
   }
 
-  async function downloadFromGist() {
+  async function downloadFromRepo() {
     if (!verifySyncPassword()) return;
-    const token = $("gist-token").value.trim();
-    let gistId = $("gist-id").value.trim();
-    if (!token) {
-      setSyncStatus("error", "請先輸入具備 gist 權限的 GitHub Personal Access Token。");
-      $("gist-token").focus();
+    const repoSlug = $("repo-slug").value.trim() || DEFAULT_REPO_SLUG;
+    const token = $("repo-token").value.trim();
+
+    let parsed;
+    try {
+      parsed = parseRepoSlug(repoSlug);
+    } catch (err) {
+      setSyncStatus("error", err.message);
+      $("repo-slug").focus();
       return;
     }
-    saveGistConfig({ token, gistId });
-    setSyncStatus("info", "⏳ 正在從 GitHub Gist 下載進度...");
+
+    saveRepoConfig({ repoSlug: parsed.slug, token });
+    setSyncStatus("info", `⏳ 正在從 ${parsed.slug}/${DEFAULT_REPO_PATH} 讀取最新進度...`);
 
     try {
-      if (!gistId) {
-        gistId = await findExistingGistId(token);
-        if (!gistId) {
-          throw new Error(`找不到包含 ${GIST_FILENAME} 的 Gist，請確認 Gist ID 或先從另一台裝置上傳。`);
-        }
+      const { payload } = await fetchRepoProgress({ repoSlug: parsed.slug, token });
+      if (!payload) {
+        throw new Error(`Repo 中尚未建立 ${DEFAULT_REPO_PATH}，請先從有進度的裝置上傳。`);
       }
-      const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "application/vnd.github+json",
-        },
-      });
-      if (!res.ok) {
-        throw new Error(`下載失敗 (HTTP ${res.status})，請確認 Token 與 Gist ID 是否正確。`);
-      }
-      const data = await res.json();
-      const fileObj = data.files && data.files[GIST_FILENAME];
-      if (!fileObj || !fileObj.content) {
-        throw new Error(`該 Gist 中找不到 ${GIST_FILENAME}。`);
-      }
-      const payload = JSON.parse(fileObj.content);
       const incomingState = payload.state || payload;
       const total = countTotalAnswered(incomingState.progressByExam);
       const exportedAt = payload.exportedAt ? new Date(payload.exportedAt).toLocaleString() : "未知時間";
 
-      if (!confirm(`確定要套用雲端進度並覆蓋本機紀錄嗎？\n雲端更新時間：${exportedAt}\n包含已作答題數：${total} 題`)) {
+      if (!confirm(`確定要套用 Repo 最新進度並覆蓋本機紀錄嗎？\n雲端更新時間：${exportedAt}\n包含已作答題數：${total} 題`)) {
         clearSyncStatus();
         return;
       }
 
-      $("gist-id").value = data.id;
-      saveGistConfig({ token, gistId: data.id });
       applyImportedPayload(payload);
-      setSyncStatus("success", `✅ 已從雲端下載並還原進度（共 ${total} 題已作答紀錄）。`);
+      setSyncStatus("success", `✅ 已從 ${parsed.slug}/${DEFAULT_REPO_PATH} 載入進度（共 ${total} 題已作答紀錄）。`);
     } catch (err) {
-      setSyncStatus("error", err.message || "從雲端下載失敗。");
+      setSyncStatus("error", err.message || "從 GitHub Repo 讀取失敗。");
+    }
+  }
+
+  async function autoSyncFromRepoOnBoot() {
+    try {
+      const cfg = loadRepoConfig();
+      const { payload } = await fetchRepoProgress(cfg);
+      if (!payload || !payload.state || !payload.state.progressByExam) return;
+
+      const remoteTotal = countTotalAnswered(payload.state.progressByExam);
+      if (remoteTotal === 0) return;
+
+      const localTotal = countTotalAnswered(state.progressByExam);
+      const remoteTime = Date.parse(payload.exportedAt || "");
+      const localTime = Date.parse(localStorage.getItem(LOCAL_UPDATED_AT_KEY) || "");
+
+      const shouldApply =
+        localTotal === 0 ||
+        (!Number.isNaN(remoteTime) && (Number.isNaN(localTime) || remoteTime > localTime));
+
+      if (shouldApply) {
+        applyImportedPayload(payload);
+        const btn = $("btn-sync-open");
+        if (btn) {
+          const ts = payload.exportedAt ? new Date(payload.exportedAt).toLocaleString() : "";
+          btn.title = `已自動從 GitHub Repo 載入最新進度（${remoteTotal} 題，${ts}）`;
+        }
+      }
+    } catch (_) {
+      // Silent fallback when offline or file:// protocol
     }
   }
 
@@ -1221,15 +1308,15 @@
     $("import-file-input").addEventListener("change", (e) => {
       importProgressFromFile(e.target.files[0]);
     });
-    $("btn-gist-save").addEventListener("click", () => {
-      saveGistConfig({
-        token: $("gist-token").value,
-        gistId: $("gist-id").value,
+    $("btn-repo-save").addEventListener("click", () => {
+      saveRepoConfig({
+        repoSlug: $("repo-slug").value,
+        token: $("repo-token").value,
       });
-      setSyncStatus("success", "💾 已儲存 GitHub Gist 設定於本機瀏覽器。");
+      setSyncStatus("success", "💾 已儲存 GitHub Repo 設定於本機瀏覽器。");
     });
-    $("btn-gist-upload").addEventListener("click", uploadToGist);
-    $("btn-gist-download").addEventListener("click", downloadFromGist);
+    $("btn-repo-upload").addEventListener("click", uploadToRepo);
+    $("btn-repo-download").addEventListener("click", downloadFromRepo);
 
     // Range submit modal events
     $("btn-range-open").addEventListener("click", openRangeModal);
@@ -1300,4 +1387,5 @@
     startTimer();
   }
   renderAll();
+  autoSyncFromRepoOnBoot();
 })();
