@@ -1147,6 +1147,16 @@
       $("sidebar").classList.toggle("open");
     });
 
+    const mobileToolsBtn = $("btn-mobile-tools");
+    if (mobileToolsBtn) {
+      mobileToolsBtn.addEventListener("click", () => {
+        const topbar = document.querySelector(".topbar");
+        const isOpen = topbar.classList.toggle("tools-open");
+        mobileToolsBtn.classList.toggle("active", isOpen);
+        mobileToolsBtn.setAttribute("aria-expanded", String(isOpen));
+      });
+    }
+
     $("exam-selector").addEventListener("change", (e) => {
       stopTimer();
       state.activeExamId = e.target.value;
